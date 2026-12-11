@@ -140,16 +140,6 @@ class Score(db.Model):
     )
 
 
-class Comment(db.Model):
-    __tablename__ = "comments"
-    id = db.Column(db.Integer, primary_key=True)
-    jury_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    artist_id = db.Column(db.Integer, db.ForeignKey("artists.id", ondelete="CASCADE"), nullable=False)
-    session_id = db.Column(db.Integer, db.ForeignKey("competition_sessions.id", ondelete="CASCADE"), nullable=False)
-    comment = db.Column(db.String(500), nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
-    __table_args__ = (db.UniqueConstraint("jury_id", "artist_id", "session_id", name="unique_comment"),)
 
 
 # ✅ NOUVO TAB POU KONTWÒL VIZIBILITE A
