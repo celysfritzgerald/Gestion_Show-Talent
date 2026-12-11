@@ -17,7 +17,10 @@ def dashboard():
         session_scores = {}
         
         for session_obj in sessions:
-            if session_obj.status != 'COMPLETED':
+            # Verification : soit termine, soit publie par l'admin
+            is_published = (session_obj.status == 'COMPLETED') or session_obj.results_published
+            
+            if not is_published:
                 session_scores[session_obj.number] = {'locked': True, 'session_id': session_obj.id}
                 continue
 
@@ -30,17 +33,21 @@ def dashboard():
                     'session_id': session_obj.id
                 }
         
+        # On prend les commentaires si le statut est COMPLETED ou si c'est publie
         comments = Comment.query.join(CompetitionSession).filter(
-            Comment.artist_id == artist.id, CompetitionSession.status == 'COMPLETED'
+            Comment.artist_id == artist.id, 
+            db.or_(CompetitionSession.status == 'COMPLETED', CompetitionSession.results_published == True)
         ).order_by(Comment.created_at.desc()).all()
         
         ranking = []
         all_artists = Artist.query.filter_by(competition_status='ACTIVE').all()
-        completed_sessions = [s for s in sessions if s.status == 'COMPLETED']
+        
+        # Seulement les sessions terminees ou publiees pour le classement
+        published_sessions = [s for s in sessions if s.status == 'COMPLETED' or s.results_published]
         
         for other_artist in all_artists:
             total_points = 0
-            for session_obj in completed_sessions:
+            for session_obj in published_sessions:
                 scores = Score.query.filter_by(artist_id=other_artist.id, session_id=session_obj.id).all()
                 if scores and len(scores) == 10:
                     total_points += sum(s.score for s in scores)
@@ -52,10 +59,10 @@ def dashboard():
                 
         criteria = Criterion.query.order_by(Criterion.id).all()
         
-        # Verification de la visibilité pour le bouton
+        # Verification de la visibilité pour le bouton "Voir les notes"
         has_visibility = False
-        if completed_sessions:
-            last_session = completed_sessions[-1]
+        if published_sessions:
+            last_session = published_sessions[-1]
             perm = ScoreVisibility.query.filter_by(viewer_artist_id=artist.id, session_id=last_session.id).first()
             if perm:
                 has_visibility = True
@@ -68,6 +75,7 @@ def dashboard():
                                has_visibility=has_visibility)
                              
     except Exception as e:
+        current_app.logger.error(f"Erreur dashboard artiste: {e}")
         flash('Erreur lors du chargement du dashboard.', 'danger')
         return redirect(url_for('auth.login'))
 
@@ -80,7 +88,10 @@ def scores_detail(session_id):
         artist = user.artist_profile
         session_obj = CompetitionSession.query.get_or_404(session_id)
         
-        if session_obj.status != 'COMPLETED':
+        # Verification : soit termine, soit publie
+        is_published = (session_obj.status == 'COMPLETED') or session_obj.results_published
+        
+        if not is_published:
             flash("Les résultats de cette soirée ne sont pas encore publiés.", "warning")
             return redirect(url_for('artist.dashboard'))
         
@@ -96,6 +107,7 @@ def scores_detail(session_id):
         return render_template('artist/scores_detail.html', artist=artist, session=session_obj, scores=scores, total=round(total, 1), max_score=100, complete=len(scores) == 10, comments=comments, allowed_artists=allowed_artists)
                              
     except Exception as e:
+        current_app.logger.error(f"Erreur detail notes: {e}")
         flash('Erreur lors du chargement des notes.', 'danger')
         return redirect(url_for('artist.dashboard'))
 
@@ -154,8 +166,11 @@ def ranking():
         session_id = request.args.get('session_id', type=int)
         
         sessions = CompetitionSession.query.order_by(CompetitionSession.number).all()
-        completed_sessions = [s for s in sessions if s.status == 'COMPLETED']
-        sessions_to_calc = [s for s in completed_sessions if s.id == session_id] if session_id else completed_sessions
+        
+        # Filtrer les sessions terminees ou publiees
+        published_sessions = [s for s in sessions if s.status == 'COMPLETED' or s.results_published]
+        
+        sessions_to_calc = [s for s in published_sessions if s.id == session_id] if session_id else published_sessions
         
         ranking = []
         all_artists = Artist.query.filter_by(competition_status='ACTIVE').all()
@@ -173,8 +188,9 @@ def ranking():
         for i, item in enumerate(ranking):
             item['rank'] = i + 1
         
-        return render_template('artist/ranking.html', artist=artist, ranking=ranking, sessions=completed_sessions, current_session_id=session_id)
+        return render_template('artist/ranking.html', artist=artist, ranking=ranking, sessions=published_sessions, current_session_id=session_id)
                              
     except Exception as e:
+        current_app.logger.error(f"Erreur classement artiste: {e}")
         flash('Erreur lors du chargement du classement.', 'danger')
         return redirect(url_for('artist.dashboard'))
