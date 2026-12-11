@@ -3,28 +3,33 @@
 <head>
     <style>
         @page { size: A4; margin: 20mm; }
+        body { font-family: Helvetica, Arial, sans-serif; color: #333; font-size: 12px; }
         .page-break { page-break-after: always; }
-        body { font-family: Helvetica, sans-serif; color: #333; }
-        .header { text-align: center; border-bottom: 3px solid #1FA6A6; padding-bottom: 10px; margin-bottom: 30px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; }
-        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
-        th { background: #f0fdfa; color: #1FA6A6; }
+        .header { text-align: center; border-bottom: 2px solid #1FA6A6; padding-bottom: 10px; margin-bottom: 20px; }
+        h1 { color: #1FA6A6; margin: 0; font-size: 24px; }
+        h2 { color: #333; font-size: 16px; margin-top: 5px; }
+        h3 { color: #1FA6A6; border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-top: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f0fdfa; color: #1FA6A6; font-weight: bold; }
+        .comment-box { background: #f9f9f9; padding: 10px; margin-bottom: 10px; border-left: 3px solid #D9B26F; }
+        .comment-author { font-weight: bold; color: #1FA6A6; }
     </style>
 </head>
 <body>
     <!-- PAJ 1 : Kouvèti & Klasman Dimanch lan -->
     <div class="header">
-        <h1 style="color: #1FA6A6;">Show Talent 4ème Édition</h1>
+        <h1>Show Talent 4ème Édition</h1>
         <h2>Rapport Officiel - Dimanche {{ session.number }}</h2>
     </div>
     
-    <h3 style="color: #333;">Classement du Dimanche</h3>
+    <h3>Classement du Dimanche</h3>
     <table>
         <tr><th>Rang</th><th>Artiste</th><th>Score Total</th></tr>
         {% for artist, total in sunday_scores %}
         <tr>
             <td>#{{ loop.index }}</td>
-            <td>{{ artist.user.full_name() }} ({{ artist.code }})</td>
+            <td>{{ artist.user.first_name }} {{ artist.user.last_name }} ({{ artist.code }})</td>
             <td>{{ total|round(1) }} / 100</td>
         </tr>
         {% endfor %}
@@ -34,15 +39,15 @@
 
     <!-- PAJ 2 : Klasman Global la -->
     <div class="header">
-        <h1 style="color: #1FA6A6;">Show Talent 4ème Édition</h1>
-        <h2>Classement Cumulatif (Tous les dimanches terminés)</h2>
+        <h1>Show Talent 4ème Édition</h1>
+        <h2>Classement Cumulatif</h2>
     </div>
     <table>
         <tr><th>Rang</th><th>Artiste</th><th>Score Global</th></tr>
         {% for item in global_scores %}
         <tr>
             <td>#{{ loop.index }}</td>
-            <td>{{ item.artist.user.full_name() }} ({{ item.artist.code }})</td>
+            <td>{{ item.artist.user.first_name }} {{ item.artist.user.last_name }} ({{ item.artist.code }})</td>
             <td>{{ item.total|round(1) }} pts</td>
         </tr>
         {% endfor %}
@@ -52,18 +57,16 @@
 
     <!-- PAJ 3 : Kòmantè Jiri yo -->
     <div class="header">
-        <h1 style="color: #1FA6A6;">Show Talent 4ème Édition</h1>
-        <h2>Commentaires du Jury (Dimanche {{ session.number }})</h2>
+        <h1>Show Talent 4ème Édition</h1>
+        <h2>Commentaires du Jury - Dimanche {{ session.number }}</h2>
     </div>
-    <ul style="font-size: 14px; line-height: 1.6;">
-        {% for c in comments %}
-        <li style="margin-bottom: 15px;">
-            <strong>{{ c.artist.user.full_name() }} :</strong> 
-            <span style="color: #555;">"{{ c.comment }}"</span>
-        </li>
-        {% else %}
-        <p>Aucun commentaire pour ce dimanche.</p>
-        {% endfor %}
-    </ul>
+    {% for c in comments %}
+    <div class="comment-box">
+        <div class="comment-author">{{ c.artist.user.first_name }} {{ c.artist.user.last_name }} :</div>
+        <div style="font-style: italic; margin-top: 5px;">"{{ c.comment }}"</div>
+    </div>
+    {% else %}
+    <p>Aucun commentaire pour ce dimanche.</p>
+    {% endfor %}
 </body>
 </html>

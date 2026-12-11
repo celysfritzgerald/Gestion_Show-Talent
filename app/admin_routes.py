@@ -2490,52 +2490,61 @@ def set_countdown(session_id):
 @admin_bp.route('/sundays/<int:session_id>/report')
 @admin_required
 def sunday_report(session_id):
-    """Jenere yon PDF pou sware a"""
-    from xhtml2pdf import pisa
-    import io
-    from flask import make_response
+    try:
+        from xhtml2pdf import pisa
+        import io
+        from flask import make_response
 
-    session_obj = CompetitionSession.query.get_or_404(session_id)
-    
-    # Klasman Dimanch
-    sunday_scores = db.session.query(Artist, func.sum(Score.score).label('total')).join(Score).filter(
-        Score.session_id == session_id
-    ).group_by(Artist.id).order_by(func.sum(Score.score).desc()).all()
-    
-    # Klasman Global (Sware ki COMPLETED)
-    completed_sessions = CompetitionSession.query.filter_by(status='COMPLETED').all()
-    global_scores = []
-    all_artists = Artist.query.filter_by(competition_status='ACTIVE').all()
-    for a in all_artists:
-        t = 0
-        for s in completed_sessions:
-            scores = Score.query.filter_by(artist_id=a.id, session_id=s.id).all()
-            if scores and len(scores) == 10:
-                t += sum(sc.score for sc in scores)
-        if t > 0: global_scores.append({'artist': a, 'total': t})
-    global_scores.sort(key=lambda x: x['total'], reverse=True)
+        session_obj = CompetitionSession.query.get_or_404(session_id)
+        
+        # Klasman Dimanch
+        sunday_scores = db.session.query(Artist, func.sum(Score.score).label('total')).join(Score).filter(
+            Score.session_id == session_id
+        ).group_by(Artist.id).order_by(func.sum(Score.score).desc()).all()
+        
+        # Klasman Global (Sware ki COMPLETED)
+        completed_sessions = CompetitionSession.query.filter_by(status='COMPLETED').all()
+        global_scores = []
+        for a in Artist.query.filter_by(competition_status='ACTIVE').all():
+            t = 0
+            for s in completed_sessions:
+                scores = Score.query.filter_by(artist_id=a.id, session_id=s.id).all()
+                if scores and len(scores) == 10:
+                    t += sum(sc.score for sc in scores)
+            if t > 0: global_scores.append({'artist': a, 'total': t})
+        global_scores.sort(key=lambda x: x['total'], reverse=True)
 
-    # Kòmantè Jiri yo
-    comments = Comment.query.filter_by(session_id=session_id).all()
-    
-    html = render_template(
-        'admin/pdf_report.html', 
-        session=session_obj, 
-        sunday_scores=sunday_scores, 
-        global_scores=global_scores,
-        comments=comments
-    )
-    
-    result = io.BytesIO()
-    pisa.CreatePDF(html, dest=result)
-    
-    response = make_response(result.getvalue())
-    response.headers['Content-Type'] = 'application/pdf'
-    response.headers['Content-Disposition'] = f'attachment; filename="Rapport_Dimanche_{session_obj.number}.pdf"'
-    return response
-
-
-# ============================================================
+        # Kòmantè Jiri yo
+        comments = Comment.query.filter_by(session_id=session_id).all()
+        
+        # Jenere HTML
+        html = render_template(
+            'admin/pdf_report.html', 
+            session=session_obj, 
+            sunday_scores=sunday_scores, 
+            global_scores=global_scores,
+            comments=comments
+        )
+        
+        # Jenere PDF ak Encoding UTF-8
+        result = io.BytesIO()
+        pdf = pisa.CreatePDF(io.BytesIO(html.encode("UTF-8")), dest=result, encoding='utf-8')
+        
+        if pdf.err:
+            current_app.logger.error(f"Erreur Pisa: {pdf.err}")
+            flash("Erreur de génération du PDF. Vérifiez les données.", "danger")
+            return redirect(url_for('admin.sundays'))
+            
+        response = make_response(result.getvalue())
+        response.headers['Content-Type'] = 'application/pdf'
+        response.headers['Content-Disposition'] = f'attachment; filename="Rapport_Dimanche_{session_obj.number}.pdf"'
+        return response
+        
+    except Exception as e:
+        current_app.logger.error(f"Erreur sunday_report: {str(e)}")
+        flash(f"Erreur technique: {str(e)}", "danger")
+        return redirect(url_for('admin.sundays'))
+    # ============================================================
 # KONTWÒL VIZIBILITE (MATRIX)
 # ============================================================
 # Nan app/admin_routes.py

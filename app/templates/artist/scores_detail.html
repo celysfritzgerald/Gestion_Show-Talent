@@ -65,6 +65,7 @@
     document.addEventListener('DOMContentLoaded', function() {
         const timerElement = document.getElementById('countdown-timer');
         if (!timerElement) return;
+        
         const targetDate = new Date(timerElement.dataset.date).getTime();
         
         const x = setInterval(function() {
@@ -78,7 +79,7 @@
                 return;
             }
             
-            // ✅ KORIKSYON: Nou retire jou yo, nou kalkile tout èdtan yo ansanm
+            // ✅ KALKIL: Nou konte tout èdtan yo san nou pa separe jou
             const totalHours = Math.floor(distance / (1000 * 60 * 60));
             const m = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
             const s = Math.floor((distance % (1000 * 60)) / 1000);
