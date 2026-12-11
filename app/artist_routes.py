@@ -17,7 +17,7 @@ def dashboard():
         session_scores = {}
         
         for session_obj in sessions:
-            # Verification : soit COMPLETED, soit results_published
+            # Verifikasyon : soit COMPLETED, soit results_published
             is_published = (session_obj.status == 'COMPLETED') or session_obj.results_published
             
             if not is_published:
@@ -150,7 +150,6 @@ def analytics():
         analytics_data = []
         
         for i, sess in enumerate(published_sessions):
-            # Nòt atis la pou sware sa a
             scores = Score.query.filter_by(artist_id=artist.id, session_id=sess.id).join(Criterion).order_by(Criterion.id).all()
             if not scores:
                 continue
@@ -158,14 +157,15 @@ def analytics():
             criteria_data = []
             total_score = sum(s.score for s in scores)
             
+            # Rekipere tout kòmantè jiri pou sware sa a
+            session_comments = Comment.query.filter_by(artist_id=artist.id, session_id=sess.id).all()
+            
             for s in scores:
-                # Mwayèn jeneral tout atis yo pou kritè sa a nan sware sa a
                 global_avg = db.session.query(func.avg(Score.score)).filter_by(
                     session_id=sess.id, criterion_id=s.criterion_id
                 ).scalar()
                 global_avg = round(float(global_avg), 1) if global_avg else 0
                 
-                # Kalkile diferans ak sware anvan an
                 delta = 0
                 if i > 0:
                     prev_sess = published_sessions[i-1]
@@ -179,20 +179,16 @@ def analytics():
                     'name': s.criterion.name,
                     'score': s.score,
                     'global_avg': global_avg,
-                    'delta': delta
+                    'delta': delta,
+                    'comments': session_comments 
                 })
-            
-            # Kòmantè jiri yo pou sware sa a
-            comments = Comment.query.filter_by(artist_id=artist.id, session_id=sess.id).all()
             
             analytics_data.append({
                 'session': sess,
                 'total_score': round(total_score, 1),
                 'criteria_data': criteria_data,
-                'comments': comments
             })
             
-        # Ranvèse l pou sware ki pi resan an parèt an premye
         analytics_data.reverse()
         
         return render_template('artist/analytics.html', artist=artist, analytics_data=analytics_data)
@@ -223,7 +219,6 @@ def ranking():
             total_points = 0
             for session_obj in sessions_to_calc:
                 scores = Score.query.filter_by(artist_id=other_artist.id, session_id=session_obj.id).all()
-                # Correction: retrait du len(scores) == 10
                 if scores:
                     total_points += sum(s.score for s in scores)
             if total_points > 0:
