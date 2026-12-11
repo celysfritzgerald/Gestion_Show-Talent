@@ -1,171 +1,94 @@
 {% extends "base.html" %}
 
-{% block title %}Détail des notes - Dimanche {{ session.number }}{% endblock %}
-
-{% block extra_css %}
-<style>
-    /* ============================================================
-       SECTION SCORES DETAIL - DARK GLASSMORPHISM
-    ============================================================ */
-    .scores-section {
-        padding: 60px 20px;
-        background-color: #0d1117;
-        min-height: 100vh;
-    }
-
-    /* Carte effet de verre */
-    .glass-card {
-        background: rgba(15, 23, 42, 0.75);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-    }
-
-    /* Badge Jury / Status */
-    .badge-jury {
-        background: rgba(250, 204, 21, 0.12);
-        color: #facc15;
-        border: 1px solid rgba(250, 204, 21, 0.3);
-    }
-
-    /* Barre de progression */
-    .progress-bar-glow {
-        background: linear-gradient(90deg, #a78bfa 0%, #facc15 100%);
-        box-shadow: 0 0 12px rgba(250, 204, 21, 0.4);
-    }
-
-    @media (max-width: 640px) {
-        .scores-section {
-            padding: 40px 12px;
-        }
-    }
-</style>
-{% endblock %}
+{% block title %}Détails des notes - Dimanche {{ session.number }}{% endblock %}
 
 {% block content %}
-<div class="scores-section">
-    <div class="container mx-auto px-4 max-w-3xl">
-
-        <!-- ============================================================
-             SECTION HEADER & BOUTON RETOUR
-             ============================================================ -->
-        <div class="glass-card rounded-2xl p-6 md:p-8 mb-8">
-            <div class="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    <div class="flex flex-wrap items-center gap-3 mb-2">
-                        <h1 class="text-2xl md:text-3xl font-bold text-white flex items-center gap-3">
-                            <i class="fas fa-file-alt text-yellow-400"></i>
-                            Détail des notes
-                        </h1>
-                        <span class="badge-jury px-3 py-1 rounded-full text-xs font-semibold">
-                            Show Talent
-                        </span>
-                    </div>
-                    <p class="text-gray-400 text-sm md:text-base flex items-center gap-2">
-                        <i class="fas fa-calendar-alt text-yellow-400"></i>
-                        Dimanche {{ session.number }} — {{ session.date.strftime('%d/%m/%Y') if session.date else '' }}
-                    </p>
-                </div>
-
-                <a href="{{ url_for('artist.dashboard') }}" 
-                   class="px-4 py-2 rounded-xl text-xs font-semibold text-gray-300 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-yellow-400/40 transition flex items-center gap-2">
-                    <i class="fas fa-arrow-left"></i> Retour
-                </a>
-            </div>
+<div class="py-8 px-4" style="background: #0B1120; min-height: 100vh;">
+    <div class="max-w-3xl mx-auto">
+        <div class="flex items-center justify-between mb-6">
+            <h1 class="text-2xl font-bold text-white">Détails - Dimanche {{ session.number }}</h1>
+            <a href="{{ url_for('artist.dashboard') }}" class="text-gray-400 hover:text-white transition"><i class="fas fa-times text-xl"></i></a>
         </div>
 
-        <!-- ============================================================
-             CARTE PRINCIPALE DES SCORES
-             ============================================================ -->
-        <div class="glass-card rounded-2xl p-6 md:p-8" style="border-left: 4px solid #a78bfa;">
-            
-            <!-- AFFICHAGE DU SCORE TOTAL -->
-            <div class="text-center mb-8 pb-8 border-b border-white/5">
-                <p class="text-gray-400 text-xs font-semibold uppercase tracking-wider mb-2">Score Global Obtenu</p>
-                
-                {% if complete %}
-                    <div class="text-5xl md:text-6xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-yellow-400 to-amber-500 my-2">
-                        {{ total }} <span class="text-2xl text-gray-400 font-normal">/ {{ max_score }}</span>
-                    </div>
-
-                    <!-- Barre de progression -->
-                    <div class="w-full max-w-sm mx-auto bg-white/5 border border-white/10 rounded-full h-3 mt-4 p-0.5 overflow-hidden">
-                        <div class="progress-bar-glow h-full rounded-full transition-all duration-500" 
-                             style="width: {{ (total / max_score) * 100 }}%"></div>
-                    </div>
-                    
-                    <p class="text-xs font-semibold text-yellow-400 mt-2">
-                        {{ (total / max_score * 100)|round(1) }}% du score maximal
-                    </p>
-                {% else %}
-                    <div class="text-5xl font-bold text-gray-500 my-2">
-                        - <span class="text-2xl text-gray-600 font-normal">/ {{ max_score }}</span>
-                    </div>
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/10 border border-amber-400/20 text-amber-400 text-xs font-semibold mt-2">
-                        <i class="fas fa-clock"></i> Évaluations en cours d'attribution
-                    </div>
-                {% endif %}
+        {% if not session.results_published and session.results_publish_at %}
+            <!-- KONT A REBOURS LA -->
+            <div class="bg-blue-500/10 border border-blue-500/30 p-6 rounded-xl text-center mb-6">
+                <h3 class="text-white font-bold text-lg"><i class="fas fa-clock text-blue-400"></i> Résultats en attente</h3>
+                <p class="text-gray-300 text-sm mt-2">Les notes seront disponibles dans :</p>
+                <div class="text-3xl font-mono text-blue-400 mt-3" id="countdown-timer" data-date="{{ session.results_publish_at.isoformat() }}Z">
+                    Calcul en cours...
+                </div>
+            </div>
+        {% elif not session.results_published %}
+             <div class="bg-yellow-500/10 p-4 rounded-xl text-center mb-6 text-yellow-400">
+                En attente de publication par l'administrateur.
+            </div>
+        {% else %}
+            <!-- KÒD NÒT OU YO -->
+            <div class="bg-white/5 border border-white/10 rounded-xl overflow-hidden mb-6">
+                <table class="w-full text-left text-sm text-gray-300">
+                    <thead class="bg-white/5 text-xs uppercase text-gray-400">
+                        <tr>
+                            <th class="px-4 py-3">Critère</th>
+                            <th class="px-4 py-3 text-right">Note</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/5">
+                        {% for score in scores %}
+                        <tr>
+                            <td class="px-4 py-3">{{ score.criterion.name }}</td>
+                            <td class="px-4 py-3 text-right font-bold text-white">{{ score.score }}/10</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div class="p-4 bg-yellow-500/10 border-t border-white/5 flex justify-between items-center">
+                    <span class="font-bold text-white">TOTAL</span>
+                    <span class="text-xl font-black text-yellow-400">{{ total }} / 100</span>
+                </div>
             </div>
 
-            <!-- DÉTAIL PAR CRITÈRE -->
-            <div class="space-y-4">
-                <h3 class="text-base font-semibold text-white mb-4 flex items-center gap-2">
-                    <i class="fas fa-list-check text-yellow-400"></i>
-                    Notes par critère
-                </h3>
-
-                {% for score in scores %}
-                <div class="p-4 rounded-xl bg-white/5 hover:bg-white/10 transition border border-white/5 flex items-center justify-between gap-4">
-                    <div class="flex-1">
-                        <p class="font-semibold text-white text-sm md:text-base">
-                            {{ score.criterion.name }}
-                        </p>
-                        {% if score.criterion.description %}
-                        <p class="text-xs text-gray-400 mt-0.5 leading-relaxed">
-                            {{ score.criterion.description }}
-                        </p>
-                        {% endif %}
-                    </div>
-                    <div class="text-right shrink-0">
-                        <span class="text-xl font-bold text-yellow-400">{{ score.score }}</span>
-                        <span class="text-xs text-gray-500">/ 10</span>
-                    </div>
-                </div>
-                {% else %}
-                <div class="text-center py-8 text-gray-400">
-                    <i class="fas fa-hourglass-half text-4xl mb-3 block text-gray-600"></i>
-                    <p class="text-sm">Aucune note individuelle disponible pour ce dimanche.</p>
-                </div>
-                {% endfor %}
-            </div>
-
-            <!-- COMMENTAIRES DES JURYS -->
-            {% if comments %}
-            <div class="mt-8 pt-8 border-t border-white/5">
-                <h3 class="text-base font-semibold text-white mb-4 flex items-center gap-2">
-                    <i class="fas fa-comments text-yellow-400"></i>
-                    Remarques du Jury
-                </h3>
-                
-                <div class="space-y-3">
-                    {% for comment in comments %}
-                    <div class="p-4 rounded-xl bg-white/5 border border-white/5 border-l-4 border-l-yellow-400">
-                        <p class="text-sm text-gray-300 italic leading-relaxed">
-                            "{{ comment.comment }}"
-                        </p>
-                        <div class="text-xs text-gray-400 font-semibold mt-2 flex items-center gap-1.5">
-                            <i class="fas fa-user-check text-yellow-400/80"></i>
-                            <span>{{ comment.jury.full_name() if comment.jury and comment.jury.full_name else 'Jury' }}</span>
-                        </div>
-                    </div>
+            <!-- KONTWÒL VIZIBILITE A -->
+            {% if allowed_artists %}
+            <div class="mt-8 bg-white/5 p-5 rounded-xl border border-white/10">
+                <h3 class="text-white font-bold mb-3"><i class="fas fa-eye text-blue-400"></i> Comparer avec d'autres artistes</h3>
+                <div class="flex flex-wrap gap-2">
+                    {% for a in allowed_artists %}
+                    <a href="{{ url_for('artist.compare_scores', session_id=session.id, target_id=a.id) }}" class="px-4 py-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-lg text-sm hover:bg-blue-500/20 transition">
+                        Voir les notes de {{ a.user.full_name() }}
+                    </a>
                     {% endfor %}
                 </div>
             </div>
             {% endif %}
-
-        </div>
-
+        {% endif %}
     </div>
 </div>
+
+{% if not session.results_published and session.results_publish_at %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const timerElement = document.getElementById('countdown-timer');
+        if (!timerElement) return;
+        const targetDate = new Date(timerElement.dataset.date).getTime();
+        
+        const x = setInterval(function() {
+            const now = new Date().getTime();
+            const distance = targetDate - now;
+            
+            if (distance < 0) {
+                clearInterval(x);
+                timerElement.innerHTML = "Disponible !";
+                setTimeout(() => location.reload(), 2000);
+                return;
+            }
+            const d = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const h = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const m = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((distance % (1000 * 60)) / 1000);
+            timerElement.innerHTML = `${d}j ${h}h ${m}m ${s}s`;
+        }, 1000);
+    });
+</script>
+{% endif %}
 {% endblock %}

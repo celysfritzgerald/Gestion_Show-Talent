@@ -8,7 +8,7 @@ from app import db
 from app.models import (
     Poll, User, Artist, CompetitionSession, Criterion, Assignment, Score,
     Comment, Sponsor, Moment, ContactMessage, Lyric, FinanceCategory,
-    FinanceTransaction, PollOption, PollVote, VoteConfig, VoteSession, PublicVote,
+    FinanceTransaction, PollOption, PollVote, VoteConfig, VoteSession, PublicVote,  ScoreVisibility,
 )
 from app.permissions import admin_required, rate_limit
 from app.utils import save_uploaded_file, delete_uploaded_file, validate_http_url

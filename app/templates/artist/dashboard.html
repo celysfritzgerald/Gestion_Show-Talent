@@ -4,132 +4,40 @@
 
 {% block extra_css %}
 <style>
-    .dashboard-artist {
-        background: #0B1120;
-        min-height: 100vh;
-    }
-    .profile-card {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        border-radius: 20px;
-        padding: 28px;
-        transition: all 0.3s ease;
-        position: relative;
-        overflow: hidden;
-    }
-    .profile-card::before {
-        content: '';
-        position: absolute;
-        top: 0; left: 0; right: 0;
-        height: 3px;
-        background: linear-gradient(90deg, #7c3aed, #a78bfa, #7c3aed);
-        opacity: 0;
-        transition: opacity 0.4s ease;
-    }
+    .dashboard-artist { background: #0B1120; min-height: 100vh; }
+    .profile-card { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 20px; padding: 28px; transition: all 0.3s ease; position: relative; overflow: hidden; }
+    .profile-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #7c3aed, #a78bfa, #7c3aed); opacity: 0; transition: opacity 0.4s ease; }
     .profile-card:hover::before { opacity: 1; }
-    .profile-card:hover {
-        transform: translateY(-4px);
-        background: rgba(255, 255, 255, 0.05);
-        border-color: rgba(124, 58, 237, 0.15);
-        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
-    }
-    .profile-avatar {
-        width: 100px; height: 100px;
-        border-radius: 50%;
-        border: 3px solid rgba(124, 58, 237, 0.2);
-        transition: all 0.4s ease;
-        object-fit: cover;
-    }
-    .profile-card:hover .profile-avatar {
-        border-color: #7c3aed;
-        transform: scale(1.05);
-    }
-    .result-card {
-        background: rgba(255, 255, 255, 0.03);
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        border-radius: 16px;
-        padding: 20px;
-        transition: all 0.3s ease;
-    }
-    .result-card:hover {
-        background: rgba(255, 255, 255, 0.05);
-        border-color: rgba(124, 58, 237, 0.15);
-        transform: translateY(-2px);
-        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
-    }
-    .result-card .result-total {
-        font-size: 2rem; font-weight: 800;
-        background: linear-gradient(135deg, #fcd34d, #f59e0b);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-    }
+    .profile-card:hover { transform: translateY(-4px); background: rgba(255, 255, 255, 0.05); border-color: rgba(124, 58, 237, 0.15); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3); }
+    .profile-avatar { width: 100px; height: 100px; border-radius: 50%; border: 3px solid rgba(124, 58, 237, 0.2); transition: all 0.4s ease; object-fit: cover; }
+    .profile-card:hover .profile-avatar { border-color: #7c3aed; transform: scale(1.05); }
+    .result-card { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 16px; padding: 20px; transition: all 0.3s ease; }
+    .result-card:hover { background: rgba(255, 255, 255, 0.05); border-color: rgba(124, 58, 237, 0.15); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2); }
+    .result-card .result-total { font-size: 2rem; font-weight: 800; background: linear-gradient(135deg, #fcd34d, #f59e0b); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
     .result-card .result-label { color: #94a3b8; font-size: 0.85rem; font-weight: 500; }
-    .comment-item {
-        background: rgba(255, 255, 255, 0.02);
-        border: 1px solid rgba(255, 255, 255, 0.04);
-        border-radius: 12px;
-        padding: 14px 18px;
-        transition: all 0.3s ease;
-    }
+    .comment-item { background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.04); border-radius: 12px; padding: 14px 18px; transition: all 0.3s ease; }
     .comment-item:hover { background: rgba(255, 255, 255, 0.04); border-color: rgba(124, 58, 237, 0.1); }
     .comment-item .comment-text { color: #e2e8f0; font-size: 0.95rem; line-height: 1.6; }
     .comment-item .comment-meta { color: #64748b; font-size: 0.75rem; }
-    .ranking-item {
-        display: flex; align-items: center; gap: 12px;
-        padding: 10px 14px; border-radius: 12px;
-        transition: all 0.3s ease;
-        background: rgba(255, 255, 255, 0.02);
-        border: 1px solid transparent;
-    }
+    .ranking-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; transition: all 0.3s ease; background: rgba(255, 255, 255, 0.02); border: 1px solid transparent; }
     .ranking-item:hover { background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.06); }
     .ranking-item.artist-rank { background: rgba(124, 58, 237, 0.08); border-color: rgba(124, 58, 237, 0.15); }
-    .ranking-item .rank-number {
-        width: 28px; height: 28px; border-radius: 50%;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 0.75rem; font-weight: 700; flex-shrink: 0;
-        background: rgba(255, 255, 255, 0.05); color: #94a3b8;
-    }
+    .ranking-item .rank-number { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0; background: rgba(255, 255, 255, 0.05); color: #94a3b8; }
     .ranking-item.artist-rank .rank-number { background: rgba(124, 58, 237, 0.2); color: #a78bfa; }
     .ranking-item .rank-name { flex: 1; color: #e2e8f0; font-size: 0.9rem; font-weight: 500; }
     .ranking-item.artist-rank .rank-name { color: #fcd34d; font-weight: 600; }
     .ranking-item .rank-score { color: #94a3b8; font-size: 0.85rem; font-weight: 600; }
     .ranking-item.artist-rank .rank-score { color: #fcd34d; }
-    .badge-artist {
-        background: rgba(124, 58, 237, 0.15); color: #a78bfa;
-        border: 1px solid rgba(124, 58, 237, 0.2);
-        padding: 4px 14px; border-radius: 9999px;
-        font-size: 0.7rem; font-weight: 600; display: inline-block;
-    }
+    .badge-artist { background: rgba(124, 58, 237, 0.15); color: #a78bfa; border: 1px solid rgba(124, 58, 237, 0.2); padding: 4px 14px; border-radius: 9999px; font-size: 0.7rem; font-weight: 600; display: inline-block; }
     .scrollable-list { max-height: 250px; overflow-y: auto; }
     .scrollable-list::-webkit-scrollbar { width: 4px; }
     .scrollable-list::-webkit-scrollbar-track { background: transparent; }
     .scrollable-list::-webkit-scrollbar-thumb { background: rgba(124, 58, 237, 0.2); border-radius: 9999px; }
-
-    /* ═══ ANIMATION LISTE ═══ */
-    @keyframes fadeInRight {
-        from { opacity: 0; transform: translateX(-8px); }
-        to   { opacity: 1; transform: translateX(0); }
-    }
-    .criterion-row {
-        animation: fadeInRight 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
-        animation-delay: var(--i, 0ms);
-    }
-    @media (prefers-reduced-motion: reduce) {
-        .criterion-row { animation: none; }
-    }
-
-    @media (max-width: 768px) {
-        .profile-avatar { width: 80px; height: 80px; }
-        .result-card .result-total { font-size: 1.5rem; }
-        .profile-card { padding: 20px; }
-        .ranking-item { padding: 8px 12px; }
-    }
-    @media (max-width: 480px) {
-        .profile-avatar { width: 64px; height: 64px; }
-        .result-card { padding: 14px; }
-        .result-card .result-total { font-size: 1.2rem; }
-    }
+    @keyframes fadeInRight { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: translateX(0); } }
+    .criterion-row { animation: fadeInRight 0.4s cubic-bezier(0.4, 0, 0.2, 1) both; animation-delay: var(--i, 0ms); }
+    @media (prefers-reduced-motion: reduce) { .criterion-row { animation: none; } }
+    @media (max-width: 768px) { .profile-avatar { width: 80px; height: 80px; } .result-card .result-total { font-size: 1.5rem; } .profile-card { padding: 20px; } .ranking-item { padding: 8px 12px; } }
+    @media (max-width: 480px) { .profile-avatar { width: 64px; height: 64px; } .result-card { padding: 14px; } .result-card .result-total { font-size: 1.2rem; } }
 </style>
 {% endblock %}
 
@@ -143,14 +51,27 @@
                     <h1 class="text-2xl md:text-3xl font-bold text-white">Mon Dashboard</h1>
                     <span class="badge-artist">Artiste</span>
                 </div>
-                <p class="text-gray-400 text-sm md:text-base mt-1">
-                    Bienvenue sur votre espace personnel, {{ artist.user.first_name }}
-                </p>
+                <p class="text-gray-400 text-sm md:text-base mt-1">Bienvenue sur votre espace personnel, {{ artist.user.first_name }}</p>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
                 <span class="badge-status {% if artist.competition_status == 'ACTIVE' %}badge-active{% else %}badge-eliminated{% endif %}">
                     {{ artist.competition_status }}
                 </span>
+                
+                <!-- ✅ BOUTON ANALYTICS -->
+                <a href="{{ url_for('artist.analytics') }}" class="bg-blue-500/20 text-blue-400 px-4 py-2 rounded-xl text-sm font-medium hover:bg-blue-500/30 transition">
+                    <i class="fas fa-chart-pie mr-1"></i>Mes Analyses
+                </a>
+
+                <!-- ✅ BOUTON KONPARE (Ak nouvo non) -->
+                {% set completed_sessions = sessions | selectattr('status', 'equalto', 'COMPLETED') | list %}
+                {% if completed_sessions %}
+                    {% set last_session = completed_sessions | last %}
+                    <a href="{{ url_for('artist.scores_detail', session_id=last_session.id) }}" class="bg-teal-500/20 text-teal-400 px-4 py-2 rounded-xl text-sm font-medium hover:bg-teal-500/30 transition">
+                        <i class="fas fa-eye mr-1"></i>Voir les autres notes
+                    </a>
+                {% endif %}
+
                 <a href="{{ url_for('artist.ranking') }}" class="bg-artist/20 text-artist px-4 py-2 rounded-xl text-sm font-medium hover:bg-artist/30 transition">
                     <i class="fas fa-trophy mr-1"></i>Classement
                 </a>
@@ -161,11 +82,12 @@
             <!-- PROFIL -->
             <div class="lg:col-span-1">
                 <div class="profile-card text-center">
-                    <div class="flex justify-center mb-4">
+                    <div class="flex justify-center mb-4 relative">
                         {% if artist.photo %}
-                        <img src="{{ artist.photo|upload_url('artists') }}" alt="{{ artist.user.full_name() }}" class="profile-avatar">
+                            <img src="{{ artist.photo|upload_url('artists') }}" alt="{{ artist.user.full_name() }}" class="profile-avatar" onerror="this.style.display='none'; document.getElementById('default-avatar').style.display='flex';">
+                            <div id="default-avatar" class="profile-avatar items-center justify-center text-4xl hidden" style="background: rgba(124, 58, 237, 0.1);">🎤</div>
                         {% else %}
-                        <div class="profile-avatar flex items-center justify-center text-4xl" style="background: rgba(124, 58, 237, 0.1);">🎤</div>
+                            <div class="profile-avatar flex items-center justify-center text-4xl" style="background: rgba(124, 58, 237, 0.1);">🎤</div>
                         {% endif %}
                     </div>
                     <h2 class="text-xl font-bold text-white">{{ artist.user.full_name() }}</h2>
@@ -178,24 +100,18 @@
                     {% endif %}
                     <div class="mt-4 text-left space-y-2">
                         {% if artist.biography %}
-                        <div class="p-3 rounded-lg" style="background: rgba(255, 255, 255, 0.03);">
-                            <p class="text-sm text-gray-400">{{ artist.biography }}</p>
-                        </div>
+                        <div class="p-3 rounded-lg" style="background: rgba(255, 255, 255, 0.03);"><p class="text-sm text-gray-400">{{ artist.biography }}</p></div>
                         {% endif %}
                         {% if artist.address %}
-                        <div class="p-3 rounded-lg flex items-start gap-2" style="background: rgba(255, 255, 255, 0.03);">
-                            <i class="fas fa-map-pin text-artist mt-0.5"></i>
-                            <p class="text-sm text-gray-400">{{ artist.address }}</p>
-                        </div>
+                        <div class="p-3 rounded-lg flex items-start gap-2" style="background: rgba(255, 255, 255, 0.03);"><i class="fas fa-map-pin text-artist mt-0.5"></i><p class="text-sm text-gray-400">{{ artist.address }}</p></div>
                         {% endif %}
                     </div>
                 </div>
             </div>
 
-            <!-- RÉSULTATS + COMMENTAIRES + CLASSEMENT + CRITÈRES -->
             <div class="lg:col-span-2 space-y-6">
 
-                <!-- Résultats -->
+                <!-- Résultats avec Cadenas ak Nouvo Bouton Détails -->
                 <div class="profile-card">
                     <div class="flex items-center gap-3 mb-4">
                         <i class="fas fa-chart-bar text-artist"></i>
@@ -207,12 +123,20 @@
                             {% for session_number, data in session_scores.items() %}
                             <div class="result-card text-center">
                                 <div class="result-label">Dimanche {{ session_number }}</div>
-                                {% if data.complete %}
-                                <div class="result-total">{{ data.total }}/{{ data.max_score }}</div>
-                                <a href="{{ url_for('artist.scores_detail', session_id=data.session_id) }}" class="text-xs text-artist hover:underline inline-flex items-center mt-1">Détails <i class="fas fa-arrow-right ml-1"></i></a>
+                                {% if data.locked %}
+                                    <div class="text-gray-500 text-sm mt-1"><i class="fas fa-lock text-yellow-500"></i> - / 100</div>
+                                    <span class="text-xs text-yellow-400 block mt-1">En attente</span>
+                                {% elif data.complete %}
+                                    <div class="result-total mb-2">{{ data.total }}/{{ data.max_score }}</div>
+                                    
+                                    <!-- ✅ BOUTON DÉTAILS AK KOULÈ AK GWOSÈ -->
+                                    <a href="{{ url_for('artist.scores_detail', session_id=data.session_id) }}" class="w-full py-2.5 mt-2 bg-[#D9B26F] text-[#0B1120] font-bold rounded-lg text-sm flex items-center justify-center gap-1 hover:bg-yellow-500 hover:scale-105 transition-all shadow-md">
+                                        Détails <i class="fas fa-arrow-right ml-1"></i>
+                                    </a>
+                                    
                                 {% else %}
-                                <div class="text-gray-500 text-sm mt-1">- / {{ data.max_score }}</div>
-                                <span class="text-xs text-yellow-400">En attente</span>
+                                    <div class="text-gray-500 text-sm mt-1">- / {{ data.max_score }}</div>
+                                    <span class="text-xs text-yellow-400 block mt-1">En attente</span>
                                 {% endif %}
                             </div>
                             {% endfor %}
@@ -246,14 +170,23 @@
                     {% endif %}
                 </div>
 
-                <!-- Classement général -->
+                <!-- Classement général (Avec Filtè) -->
                 <div class="profile-card">
-                    <div class="flex items-center justify-between mb-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                         <div class="flex items-center gap-3">
                             <i class="fas fa-trophy text-artist"></i>
-                            <h3 class="text-lg font-bold text-white">Classement général</h3>
+                            <h3 class="text-lg font-bold text-white">Classement</h3>
                         </div>
-                        <a href="{{ url_for('artist.ranking') }}" class="text-xs text-artist hover:underline">Voir tout <i class="fas fa-arrow-right ml-1"></i></a>
+                        <form method="GET" action="{{ url_for('artist.ranking') }}">
+                            <select name="session_id" onchange="this.form.submit()" class="bg-[#1e293b] border border-white/10 text-white text-xs rounded-lg px-2 py-1 outline-none">
+                                <option value="">Classement Global</option>
+                                {% for s in sessions %}
+                                    {% if s.status == 'COMPLETED' %}
+                                        <option value="{{ s.id }}">Dimanche {{ s.number }}</option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </form>
                     </div>
                     {% if ranking %}
                     <div class="space-y-2 max-h-[220px] overflow-y-auto">
@@ -269,52 +202,29 @@
                         {% endfor %}
                     </div>
                     {% else %}
-                    <div class="text-center py-6 text-gray-500"><p class="text-sm">Aucun classement disponible</p></div>
+                    <div class="text-center py-6 text-gray-500"><p class="text-sm">Aucun classement disponible pour le moment.</p></div>
                     {% endif %}
                 </div>
 
-                <!-- ══════════ 10 CRITÈRES — PETITE CARD COMPACTE ══════════ -->
+                <!-- 10 CRITÈRES -->
                 <div class="w-full max-w-xl mx-auto">
                     <section class="relative bg-white/[0.02] border border-white/[0.05] rounded-xl p-3 sm:p-4 overflow-hidden">
-                        <!-- Liseré haut dégradé -->
                         <div class="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-purple-600 via-purple-400 to-amber-400 opacity-70"></div>
-
-                        <!-- En-tête ultra compact -->
                         <header class="flex items-center gap-2 mb-2 pb-2 border-b border-white/[0.06]">
-                            <div class="w-6 h-6 rounded bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-300 shrink-0">
-                                <i class="fas fa-list-check text-[0.6rem]" aria-hidden="true"></i>
-                            </div>
-                            <h3 class="text-xs sm:text-sm font-bold text-purple-300 leading-tight">
-                                Les 10 Critères d'Évaluation
-                            </h3>
+                            <div class="w-6 h-6 rounded bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-300 shrink-0"><i class="fas fa-list-check text-[0.6rem]" aria-hidden="true"></i></div>
+                            <h3 class="text-xs sm:text-sm font-bold text-purple-300 leading-tight">Les 10 Critères d'Évaluation</h3>
                         </header>
-
-                        <!-- Liste unifiée compacte -->
                         <ul class="divide-y divide-white/[0.04]">
                             {% for crit in criteria %}
-                            <li class="criterion-row flex gap-2 py-1.5 hover:bg-white/[0.02] transition-colors rounded px-1 -mx-1"
-                                style="--i: {{ loop.index0 * 40 }}ms">
-                                
-                                <!-- Numéro à gauche -->
-                                <div class="w-5 h-5 rounded-full bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-300 font-bold text-[0.55rem] shrink-0 mt-0.5">
-                                    {{ "%02d"|format(loop.index) }}
-                                </div>
-
-                                <!-- Contenu aligné et justifié -->
+                            <li class="criterion-row flex gap-2 py-1.5 hover:bg-white/[0.02] transition-colors rounded px-1 -mx-1" style="--i: {{ loop.index0 * 40 }}ms">
+                                <div class="w-5 h-5 rounded-full bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-300 font-bold text-[0.55rem] shrink-0 mt-0.5">{{ "%02d"|format(loop.index) }}</div>
                                 <div class="flex-1 min-w-0">
-                                    <h4 class="text-[0.8rem] font-bold text-white leading-tight mb-0.5">
-                                        {{ crit.name }}
-                                    </h4>
-                                    <!-- text-slate-300 pour meilleur contraste, text-left sur mobile et md:text-justify sur desktop -->
-                                    <p class="text-[0.75rem] text-slate-300 leading-relaxed text-left md:text-justify break-words">
-                                        {{ crit.description if crit.description else 'Aucune description fournie.' }}
-                                    </p>
+                                    <h4 class="text-[0.8rem] font-bold text-white leading-tight mb-0.5">{{ crit.name }}</h4>
+                                    <p class="text-[0.75rem] text-slate-300 leading-relaxed text-left md:text-justify break-words">{{ crit.description if crit.description else 'Aucune description fournie.' }}</p>
                                 </div>
                             </li>
                             {% else %}
-                            <li class="text-center text-slate-500 py-3">
-                                <p class="text-xs">Aucun critère configuré.</p>
-                            </li>
+                            <li class="text-center text-slate-500 py-3"><p class="text-xs">Aucun critère configuré.</p></li>
                             {% endfor %}
                         </ul>
                     </section>

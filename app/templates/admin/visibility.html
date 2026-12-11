@@ -1,0 +1,47 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Contrôle de Visibilité{% endblock %}
+{% block content %}
+<div class="p-8">
+    <h1 class="text-2xl font-bold text-white mb-6">Contrôle de Visibilité (Matrix)</h1>
+    
+    <form method="POST" class="bg-white/5 p-6 rounded-xl border border-white/10 max-w-xl">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        
+        <div class="mb-4">
+            <label class="block text-sm text-gray-400 mb-2">1. L'artiste qui regarde :</label>
+            <select name="viewer_id" required class="w-full bg-black/50 border border-white/10 rounded-lg p-3 text-white">
+                <option value="">-- Choisir --</option>
+                {% for a in artists %}
+                <option value="{{ a.id }}">{{ a.code }} - {{ a.user.full_name() }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        
+        <div class="mb-4">
+            <label class="block text-sm text-gray-400 mb-2">2. Pour le Dimanche :</label>
+            <select name="session_id" required class="w-full bg-black/50 border border-white/10 rounded-lg p-3 text-white">
+                <option value="">-- Choisir --</option>
+                {% for s in sessions %}
+                <option value="{{ s.id }}">Dimanche {{ s.number }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="mb-6">
+            <label class="block text-sm text-gray-400 mb-2">3. Il peut voir les notes de :</label>
+            <div class="max-h-60 overflow-y-auto bg-black/30 p-3 rounded-lg border border-white/5 space-y-2">
+                {% for a in artists %}
+                <label class="flex items-center gap-2 text-white">
+                    <input type="checkbox" name="target_ids[]" value="{{ a.id }}" class="rounded bg-black/50 border-white/20 text-blue-500">
+                    {{ a.code }} - {{ a.user.full_name() }}
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <button type="submit" class="w-full bg-blue-500 hover:bg-blue-400 text-white font-bold py-3 rounded-xl transition">
+            Enregistrer
+        </button>
+    </form>
+</div>
+{% endblock %}

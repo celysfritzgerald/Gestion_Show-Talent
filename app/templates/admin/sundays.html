@@ -1,10 +1,9 @@
-{% extends "base.html" %}
+{% extends "admin/base_admin.html" %}
 
 {% block title %}Gestion des Dimanches{% endblock %}
 
 {% block extra_css %}
 <style>
-    /* ... styles existants inchangés ... */
     .form-container {
         background: rgba(255, 255, 255, 0.03);
         border: 1px solid rgba(255, 255, 255, 0.06);
@@ -12,329 +11,97 @@
         padding: 24px;
         transition: all 0.3s ease;
     }
-    
-    .form-container:hover {
-        border-color: rgba(124, 58, 237, 0.15);
-    }
-    
-    .form-label {
-        color: #94a3b8;
-        font-size: 0.85rem;
-        font-weight: 500;
-        display: block;
-        margin-bottom: 6px;
-    }
-    
-    .form-label .required {
-        color: #f87171;
-        margin-left: 2px;
-    }
-    
+    .form-container:hover { border-color: rgba(124, 58, 237, 0.15); }
+    .form-label { color: #94a3b8; font-size: 0.85rem; font-weight: 500; display: block; margin-bottom: 6px; }
+    .form-label .required { color: #f87171; margin-left: 2px; }
     .form-input {
-        width: 100%;
-        padding: 12px 16px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
-        color: #e2e8f0;
-        transition: all 0.3s ease;
-        font-size: 0.95rem;
+        width: 100%; padding: 12px 16px; background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px;
+        color: #e2e8f0; transition: all 0.3s ease; font-size: 0.95rem;
     }
-    
     .form-input:focus {
-        outline: none;
-        border-color: #7c3aed;
-        box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
-        background: rgba(255, 255, 255, 0.08);
+        outline: none; border-color: #7c3aed;
+        box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15); background: rgba(255, 255, 255, 0.08);
     }
-    
-    .form-input option {
-        background: #0B1120;
-        color: #e2e8f0;
-    }
-    
-    .form-input option:disabled {
-        color: #475569;
-        background: #1a1a2e;
-    }
-    
+    .form-input option { background: #0B1120; color: #e2e8f0; }
+    .form-input option:disabled { color: #475569; background: #1a1a2e; }
     select.form-input {
         appearance: none;
         background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2394a3b8' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
-        background-repeat: no-repeat;
-        background-position: right 14px center;
-        padding-right: 40px;
-        cursor: pointer;
+        background-repeat: no-repeat; background-position: right 14px center; padding-right: 40px; cursor: pointer;
     }
-    
     .btn-submit {
-        padding: 12px 24px;
-        background: linear-gradient(135deg, #7c3aed, #6d28d9);
-        color: #fff;
-        border: none;
-        border-radius: 12px;
-        font-size: 0.95rem;
-        font-weight: 700;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        width: 100%;
+        padding: 12px 24px; background: linear-gradient(135deg, #7c3aed, #6d28d9);
+        color: #fff; border: none; border-radius: 12px; font-size: 0.95rem;
+        font-weight: 700; cursor: pointer; transition: all 0.3s ease; width: 100%;
     }
-    
-    .btn-submit:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 25px rgba(124, 58, 237, 0.4);
-    }
-    
+    .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(124, 58, 237, 0.4); }
     .btn-sm {
-        padding: 4px 12px;
-        border-radius: 6px;
-        font-size: 0.7rem;
-        font-weight: 600;
-        border: none;
-        cursor: pointer;
-        transition: all 0.2s ease;
+        padding: 4px 12px; border-radius: 6px; font-size: 0.7rem; font-weight: 600;
+        border: none; cursor: pointer; transition: all 0.2s ease;
     }
-    
-    .btn-edit-sm {
-        background: rgba(59, 130, 246, 0.15);
-        color: #60a5fa;
-    }
-    
-    .btn-edit-sm:hover {
-        background: rgba(59, 130, 246, 0.25);
-    }
-    
-    .btn-delete-sm {
-        background: rgba(239, 68, 68, 0.15);
-        color: #f87171;
-    }
-    
-    .btn-delete-sm:hover {
-        background: rgba(239, 68, 68, 0.25);
-    }
-    
-    .btn-save-sm {
-        background: rgba(34, 197, 94, 0.15);
-        color: #4ade80;
-    }
-    
-    .btn-save-sm:hover {
-        background: rgba(34, 197, 94, 0.25);
-    }
-    
-    .btn-cancel-sm {
-        background: rgba(255, 255, 255, 0.05);
-        color: #94a3b8;
-    }
-    
-    .btn-cancel-sm:hover {
-        background: rgba(255, 255, 255, 0.1);
-    }
-    
+    .btn-edit-sm { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+    .btn-edit-sm:hover { background: rgba(59, 130, 246, 0.25); }
+    .btn-delete-sm { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+    .btn-delete-sm:hover { background: rgba(239, 68, 68, 0.25); }
+    .btn-save-sm { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
+    .btn-save-sm:hover { background: rgba(34, 197, 94, 0.25); }
+    .btn-cancel-sm { background: rgba(255, 255, 255, 0.05); color: #94a3b8; }
+    .btn-cancel-sm:hover { background: rgba(255, 255, 255, 0.1); }
     .btn-assign-sm {
-        padding: 4px 10px;
-        background: linear-gradient(135deg, #22c55e, #16a34a);
-        color: #fff;
-        border: none;
-        border-radius: 6px;
-        font-size: 0.7rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.2s ease;
+        padding: 4px 10px; background: linear-gradient(135deg, #22c55e, #16a34a);
+        color: #fff; border: none; border-radius: 6px; font-size: 0.7rem;
+        font-weight: 600; cursor: pointer; transition: all 0.2s ease;
     }
-    
-    .btn-assign-sm:hover {
-        transform: scale(1.05);
-        box-shadow: 0 4px 15px rgba(34, 197, 94, 0.3);
-    }
-    
-    .btn-assign-sm:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
-        transform: none;
-    }
+    .btn-assign-sm:hover { transform: scale(1.05); box-shadow: 0 4px 15px rgba(34, 197, 94, 0.3); }
+    .btn-assign-sm:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
     
     .session-card {
-        background: rgba(255, 255, 255, 0.02);
-        border: 1px solid rgba(255, 255, 255, 0.04);
-        border-radius: 16px;
-        padding: 20px;
-        transition: all 0.3s ease;
+        background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.04);
+        border-radius: 16px; padding: 20px; transition: all 0.3s ease;
     }
-    
-    .session-card:hover {
-        background: rgba(255, 255, 255, 0.04);
-        border-color: rgba(124, 58, 237, 0.1);
-    }
-    
-    .badge-status {
-        padding: 3px 12px;
-        border-radius: 9999px;
-        font-size: 0.7rem;
-        font-weight: 600;
-    }
-    
-    .badge-pending {
-        background: rgba(251, 191, 36, 0.15);
-        color: #fbbf24;
-        border: 1px solid rgba(251, 191, 36, 0.1);
-    }
-    
-    .badge-in-progress {
-        background: rgba(59, 130, 246, 0.15);
-        color: #60a5fa;
-        border: 1px solid rgba(59, 130, 246, 0.1);
-    }
-    
-    .badge-completed {
-        background: rgba(34, 197, 94, 0.15);
-        color: #4ade80;
-        border: 1px solid rgba(34, 197, 94, 0.1);
-    }
+    .session-card:hover { background: rgba(255, 255, 255, 0.04); border-color: rgba(124, 58, 237, 0.1); }
     
     .jury-section {
-        background: rgba(255, 255, 255, 0.02);
-        border: 1px solid rgba(255, 255, 255, 0.04);
-        border-radius: 12px;
-        padding: 12px 14px;
-        transition: all 0.3s ease;
+        background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.04);
+        border-radius: 12px; padding: 12px 14px; transition: all 0.3s ease;
     }
-    
-    .jury-section:hover {
-        background: rgba(255, 255, 255, 0.04);
-        border-color: rgba(59, 130, 246, 0.1);
-    }
-    
-    .jury-section .jury-name {
-        color: #60a5fa;
-        font-weight: 600;
-        font-size: 0.9rem;
-    }
-    
-    .jury-section .criteria-list {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-top: 6px;
-    }
-    
+    .jury-section:hover { background: rgba(255, 255, 255, 0.04); border-color: rgba(59, 130, 246, 0.1); }
+    .jury-section .jury-name { color: #60a5fa; font-weight: 600; font-size: 0.9rem; }
+    .jury-section .criteria-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
     .jury-section .criteria-tag {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 2px 10px;
-        border-radius: 9999px;
-        font-size: 0.7rem;
-        font-weight: 500;
-        background: rgba(124, 58, 237, 0.12);
-        color: #a78bfa;
-        border: 1px solid rgba(124, 58, 237, 0.1);
+        display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px;
+        border-radius: 9999px; font-size: 0.7rem; font-weight: 500;
+        background: rgba(124, 58, 237, 0.12); color: #a78bfa; border: 1px solid rgba(124, 58, 237, 0.1);
     }
-    
-    .jury-section .criteria-tag .remove-criteria {
-        cursor: pointer;
-        color: #f87171;
-        font-size: 0.6rem;
-        margin-left: 4px;
-        transition: color 0.2s ease;
-    }
-    
-    .jury-section .criteria-tag .remove-criteria:hover {
-        color: #ef4444;
-    }
-    
+    .jury-section .criteria-tag .remove-criteria { cursor: pointer; color: #f87171; font-size: 0.6rem; margin-left: 4px; }
+    .jury-section .criteria-tag .remove-criteria:hover { color: #ef4444; }
     .criteria-tag.admin-criteria {
-        background: rgba(252, 211, 77, 0.12) !important;
-        color: #fcd34d !important;
-        border-color: rgba(252, 211, 77, 0.15) !important;
+        background: rgba(252, 211, 77, 0.12) !important; color: #fcd34d !important; border-color: rgba(252, 211, 77, 0.15) !important;
     }
-    
     .badge-count {
-        display: inline-block;
-        padding: 1px 8px;
-        border-radius: 9999px;
-        font-size: 0.6rem;
-        font-weight: 600;
-        background: rgba(255, 255, 255, 0.05);
-        color: #94a3b8;
-        margin-left: 6px;
+        display: inline-block; padding: 1px 8px; border-radius: 9999px;
+        font-size: 0.6rem; font-weight: 600; background: rgba(255, 255, 255, 0.05);
+        color: #94a3b8; margin-left: 6px;
     }
+    .empty-assignments { color: #475569; font-size: 0.8rem; font-style: italic; padding: 4px 0; }
     
-    .criteria-available {
-        color: #4ade80;
-        font-size: 0.7rem;
-        font-weight: 500;
-    }
-    
-    .criteria-unavailable {
-        color: #f87171;
-        font-size: 0.7rem;
-        font-weight: 500;
-    }
-    
-    .empty-assignments {
-        color: #475569;
-        font-size: 0.8rem;
-        font-style: italic;
-        padding: 4px 0;
-    }
-    
-    .assign-row {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-        margin-bottom: 6px;
-    }
-    
+    .assign-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
     .assign-row select {
-        flex: 1;
-        padding: 6px 10px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.06);
-        border-radius: 8px;
-        color: #e2e8f0;
-        font-size: 0.8rem;
-        transition: all 0.3s ease;
+        flex: 1; padding: 6px 10px; background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 8px;
+        color: #e2e8f0; font-size: 0.8rem; transition: all 0.3s ease;
     }
+    .assign-row select:focus { outline: none; border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1); }
+    .assign-actions { display: flex; gap: 4px; flex-shrink: 0; }
     
-    .assign-row select:focus {
-        outline: none;
-        border-color: #7c3aed;
-        box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
-    }
-    
-    .assign-row select option {
-        background: #0B1120;
-        color: #e2e8f0;
-    }
-    
-    .assign-row select option:disabled {
-        color: #475569;
-        background: #1a1a2e;
-    }
-    
-    .assign-actions {
-        display: flex;
-        gap: 4px;
-        flex-shrink: 0;
-    }
+    .badge-status { padding: 3px 12px; border-radius: 9999px; font-size: 0.7rem; font-weight: 600; }
     
     @media (max-width: 768px) {
-        .form-container {
-            padding: 16px;
-        }
-        .session-card {
-            padding: 14px;
-        }
-        .jury-section {
-            padding: 10px 12px;
-        }
-        .assign-row {
-            flex-wrap: wrap;
-        }
-        .assign-actions {
-            margin-left: auto;
-        }
+        .form-container { padding: 16px; }
+        .session-card { padding: 14px; }
+        .assign-row { flex-wrap: wrap; }
+        .assign-actions { margin-left: auto; }
     }
 </style>
 {% endblock %}
@@ -357,8 +124,7 @@
                 
                 <div>
                     <label class="form-label">Numéro <span class="required">*</span></label>
-                    <input type="number" name="number" min="1" max="6" required 
-                           class="form-input" style="width: 100px;" placeholder="1">
+                    <input type="number" name="number" min="1" max="6" required class="form-input" style="width: 100px;" placeholder="1">
                 </div>
                 <div>
                     <label class="form-label">Date <span class="required">*</span></label>
@@ -381,8 +147,7 @@
                     </div>
                     <form method="POST" action="{{ url_for('admin.update_session_status', session_id=session.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <select name="status" onchange="this.form.submit()" 
-                                class="form-input" style="padding: 6px 30px 6px 12px; font-size: 0.8rem; width: auto;">
+                        <select name="status" onchange="this.form.submit()" class="form-input" style="padding: 6px 30px 6px 12px; font-size: 0.8rem; width: auto;">
                             <option value="PENDING" {% if session.status == 'PENDING' %}selected{% endif %}>📌 En attente</option>
                             <option value="IN_PROGRESS" {% if session.status == 'IN_PROGRESS' %}selected{% endif %}>⏳ En cours</option>
                             <option value="COMPLETED" {% if session.status == 'COMPLETED' %}selected{% endif %}>✅ Terminé</option>
@@ -390,6 +155,30 @@
                     </form>
                 </div>
                 
+                <!-- ✅ BLOK: KONT A REBOURS AK RAPO PDF -->
+                <div class="mb-6 p-4 rounded-xl border border-white/10 bg-white/[0.02] flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex-1 min-w-[250px]">
+                        <h4 class="text-sm font-bold text-white mb-2"><i class="fas fa-clock text-blue-400 mr-1"></i> Publication des notes</h4>
+                        {% if session.results_publish_at %}
+                            <p class="text-xs text-yellow-400 mb-2 font-mono">Prévu le : {{ session.results_publish_at.strftime('%d/%m/%Y à %H:%M') }}</p>
+                        {% endif %}
+                        <form action="{{ url_for('admin.set_countdown', session_id=session.id) }}" method="POST" class="flex gap-2">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="datetime-local" name="publish_date" required 
+                                   class="bg-black/50 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white focus:border-blue-400 outline-none"
+                                   value="{{ session.results_publish_at.strftime('%Y-%m-%dT%H:%M') if session.results_publish_at else '' }}">
+                            <button type="submit" class="bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                                Lancer
+                            </button>
+                        </form>
+                    </div>
+                    <div class="flex-shrink-0">
+                        <a href="{{ url_for('admin.sunday_report', session_id=session.id) }}" class="inline-flex items-center gap-2 bg-green-500/10 text-green-400 border border-green-500/20 px-4 py-2 rounded-xl text-sm font-bold hover:bg-green-500/20 transition">
+                            <i class="fas fa-file-pdf"></i> Télécharger Rapport PDF
+                        </a>
+                    </div>
+                </div>
+
                 <!-- GRILLE : FORMULAIRE À GAUCHE | VUE JURY À DROITE -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     
@@ -850,18 +639,7 @@ function addCriterionRow(sessionId, juryId) {
     deleteBtn.className = 'btn-delete-sm';
     deleteBtn.style.cssText = 'padding: 4px 8px;';
     deleteBtn.innerHTML = '<i class="fas fa-times"></i>';
-    deleteBtn.onclick = function() { 
-        var rowToRemove = this.closest('.assign-row');
-        var parent = rowToRemove.parentNode;
-        if (parent.children.length > 1) {
-            rowToRemove.remove();
-        } else {
-            var selectToReset = rowToRemove.querySelector('select');
-            if (selectToReset) {
-                selectToReset.value = '';
-            }
-        }
-    };
+    deleteBtn.onclick = function() { removeRow(this); };
     actionsDiv.appendChild(deleteBtn);
     
     row.appendChild(select);
@@ -917,18 +695,7 @@ function addAdminCriterionRow(sessionId) {
     deleteBtn.className = 'btn-delete-sm';
     deleteBtn.style.cssText = 'padding: 4px 8px;';
     deleteBtn.innerHTML = '<i class="fas fa-times"></i>';
-    deleteBtn.onclick = function() {
-        var rowToRemove = this.closest('.assign-row');
-        var parent = rowToRemove.parentNode;
-        if (parent.children.length > 1) {
-            rowToRemove.remove();
-        } else {
-            var selectToReset = rowToRemove.querySelector('select');
-            if (selectToReset) {
-                selectToReset.value = '';
-            }
-        }
-    };
+    deleteBtn.onclick = function() { removeRow(this); };
     actionsDiv.appendChild(deleteBtn);
     
     row.appendChild(select);

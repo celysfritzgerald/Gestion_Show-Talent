@@ -6,7 +6,7 @@
         .page-break { page-break-after: always; }
         body { font-family: Helvetica, sans-serif; color: #333; }
         .header { text-align: center; border-bottom: 3px solid #1FA6A6; padding-bottom: 10px; margin-bottom: 30px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; }
         th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
         th { background: #f0fdfa; color: #1FA6A6; }
     </style>
@@ -14,11 +14,11 @@
 <body>
     <!-- PAJ 1 : Kouvèti & Klasman Dimanch lan -->
     <div class="header">
-        <h1>Show Talent 4ème Édition</h1>
+        <h1 style="color: #1FA6A6;">Show Talent 4ème Édition</h1>
         <h2>Rapport Officiel - Dimanche {{ session.number }}</h2>
     </div>
     
-    <h3>Classement du Dimanche</h3>
+    <h3 style="color: #333;">Classement du Dimanche</h3>
     <table>
         <tr><th>Rang</th><th>Artiste</th><th>Score Total</th></tr>
         {% for artist, total in sunday_scores %}
@@ -30,28 +30,39 @@
         {% endfor %}
     </table>
     
-    <div class="page-break"></div> <!-- Fòse yon nouvo paj -->
+    <div class="page-break"></div>
 
     <!-- PAJ 2 : Klasman Global la -->
     <div class="header">
-        <h1>Show Talent 4ème Édition</h1>
-        <h2>Classement Cumulatif</h2>
+        <h1 style="color: #1FA6A6;">Show Talent 4ème Édition</h1>
+        <h2>Classement Cumulatif (Tous les dimanches terminés)</h2>
     </div>
     <table>
         <tr><th>Rang</th><th>Artiste</th><th>Score Global</th></tr>
-        <!-- Bouk la pou klasman global la -->
+        {% for item in global_scores %}
+        <tr>
+            <td>#{{ loop.index }}</td>
+            <td>{{ item.artist.user.full_name() }} ({{ item.artist.code }})</td>
+            <td>{{ item.total|round(1) }} pts</td>
+        </tr>
+        {% endfor %}
     </table>
 
     <div class="page-break"></div>
 
     <!-- PAJ 3 : Kòmantè Jiri yo -->
     <div class="header">
-        <h1>Show Talent 4ème Édition</h1>
-        <h2>Commentaires du Jury</h2>
+        <h1 style="color: #1FA6A6;">Show Talent 4ème Édition</h1>
+        <h2>Commentaires du Jury (Dimanche {{ session.number }})</h2>
     </div>
-    <ul>
+    <ul style="font-size: 14px; line-height: 1.6;">
         {% for c in comments %}
-        <li><strong>{{ c.artist.user.full_name() }} :</strong> "{{ c.comment }}"</li>
+        <li style="margin-bottom: 15px;">
+            <strong>{{ c.artist.user.full_name() }} :</strong> 
+            <span style="color: #555;">"{{ c.comment }}"</span>
+        </li>
+        {% else %}
+        <p>Aucun commentaire pour ce dimanche.</p>
         {% endfor %}
     </ul>
 </body>

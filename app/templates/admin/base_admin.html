@@ -188,6 +188,13 @@
     <i class="fas fa-chart-pie w-5 text-center"></i>
     <span class="font-medium">Analytics</span>
 </a>
+<a href="{{ url_for('admin.sundays') }}" class="flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-white/5 rounded-xl transition">
+    <i class="fas fa-file-pdf text-red-400"></i>
+    <span>Rapports & Dimanches</span>
+</a>
+<a href="{{ url_for('admin.visibility_control') }}" class="...">
+    <i class="fas fa-eye ..."></i> Contrôle de Visibilité
+</a>
 
 <a href="{{ url_for('admin.correct_scores') }}"
    class="sidebar-link flex items-center gap-3 px-4 py-3 rounded-lg text-gray-300 hover:text-white {% if request.endpoint == 'admin.correct_scores' %}active{% endif %}">

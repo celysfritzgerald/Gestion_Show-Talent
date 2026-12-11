@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Notes de {{ target_artist.user.full_name() }}{% endblock %}
+{% block content %}
+<div class="py-8 px-4" style="background: #0B1120; min-height: 100vh;">
+    <div class="max-w-3xl mx-auto">
+        <a href="{{ url_for('artist.scores_detail', session_id=session.id) }}" class="text-gray-400 hover:text-white mb-4 inline-block"><i class="fas fa-arrow-left"></i> Retour</a>
+        <h1 class="text-2xl font-bold text-white mb-6">Notes de {{ target_artist.user.full_name() }} (Dimanche {{ session.number }})</h1>
+
+        <div class="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
+            <table class="w-full text-left text-sm text-gray-300">
+                <thead class="bg-white/5 text-xs uppercase text-gray-400">
+                    <tr><th class="px-4 py-3">Critère</th><th class="px-4 py-3 text-right">Note</th></tr>
+                </thead>
+                <tbody class="divide-y divide-white/5">
+                    {% for score in scores %}
+                    <tr><td class="px-4 py-3">{{ score.criterion.name }}</td><td class="px-4 py-3 text-right font-bold text-white">{{ score.score }}/10</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <div class="p-4 bg-white/5 border-t border-white/10 flex justify-between items-center">
+                <span class="font-bold text-white">TOTAL</span>
+                <span class="text-xl font-black text-white">{{ total }} / 100</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
