@@ -52,7 +52,20 @@ def dashboard():
                 
         criteria = Criterion.query.order_by(Criterion.id).all()
         
-        return render_template('artist/dashboard.html', artist=artist, sessions=sessions, session_scores=session_scores, comments=comments, ranking=ranking, criteria=criteria, artist_rank=artist_rank)
+        # Verification de la visibilité pour le bouton
+        has_visibility = False
+        if completed_sessions:
+            last_session = completed_sessions[-1]
+            perm = ScoreVisibility.query.filter_by(viewer_artist_id=artist.id, session_id=last_session.id).first()
+            if perm:
+                has_visibility = True
+        
+        return render_template('artist/dashboard.html', 
+                               artist=artist, sessions=sessions, 
+                               session_scores=session_scores, comments=comments, 
+                               ranking=ranking, criteria=criteria, 
+                               artist_rank=artist_rank, 
+                               has_visibility=has_visibility)
                              
     except Exception as e:
         flash('Erreur lors du chargement du dashboard.', 'danger')
@@ -75,7 +88,6 @@ def scores_detail(session_id):
         total = sum(s.score for s in scores) if scores else 0
         comments = Comment.query.filter_by(artist_id=artist.id, session_id=session_id).all()
         
-        # ✅ KONTWÒL VIZIBILITE: Chèche si admin te bay dwa wè lòt moun
         allowed_visibilities = ScoreVisibility.query.filter_by(
             viewer_artist_id=artist.id, session_id=session_id
         ).all()
@@ -91,17 +103,16 @@ def scores_detail(session_id):
 @artist_bp.route('/compare/<int:session_id>/<int:target_id>')
 @artist_required
 def compare_scores(session_id, target_id):
-    """Wè nòt yon lòt atis SI ADMIN OTORIZE L"""
     user = User.query.get(session['user_id'])
     artist = user.artist_profile
     
-    # Verifye pèmisyon
     perm = ScoreVisibility.query.filter_by(
         viewer_artist_id=artist.id, target_artist_id=target_id, session_id=session_id
     ).first()
     
     if not perm:
-        abort(403)
+        flash("Vous n'avez pas l'autorisation nécessaire pour voir les notes de cet artiste.", "danger")
+        return redirect(url_for('artist.scores_detail', session_id=session_id))
         
     target_artist = Artist.query.get_or_404(target_id)
     session_obj = CompetitionSession.query.get_or_404(session_id)
@@ -115,7 +126,6 @@ def compare_scores(session_id, target_id):
 @artist_bp.route('/analytics')
 @artist_required
 def analytics():
-    """Paj Analytics ak Kòmantè Jiri yo"""
     user = User.query.get(session['user_id'])
     artist = user.artist_profile
     
@@ -127,7 +137,6 @@ def analytics():
         avg = db.session.query(func.avg(Score.score)).filter_by(artist_id=artist.id, criterion_id=c.id).scalar()
         scores.append(round(float(avg), 1) if avg else 0)
         
-    # Chèche kòmantè ki asosye ak nòt ki pi piti pase 8
     bad_comments = db.session.query(Comment, Score).join(Score, db.and_(
         Score.artist_id == Comment.artist_id, 
         Score.session_id == Comment.session_id

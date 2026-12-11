@@ -11,34 +11,22 @@
         </div>
 
         {% if not session.results_published and session.results_publish_at %}
-            <!-- KONT A REBOURS LA -->
             <div class="bg-blue-500/10 border border-blue-500/30 p-6 rounded-xl text-center mb-6">
                 <h3 class="text-white font-bold text-lg"><i class="fas fa-clock text-blue-400"></i> Résultats en attente</h3>
                 <p class="text-gray-300 text-sm mt-2">Les notes seront disponibles dans :</p>
-                <div class="text-3xl font-mono text-blue-400 mt-3" id="countdown-timer" data-date="{{ session.results_publish_at.isoformat() }}Z">
-                    Calcul en cours...
-                </div>
+                <div class="text-3xl font-mono text-blue-400 mt-3" id="countdown-timer" data-date="{{ session.results_publish_at.isoformat() }}Z">Calcul...</div>
             </div>
         {% elif not session.results_published %}
-             <div class="bg-yellow-500/10 p-4 rounded-xl text-center mb-6 text-yellow-400">
-                En attente de publication par l'administrateur.
-            </div>
+             <div class="bg-yellow-500/10 p-4 rounded-xl text-center mb-6 text-yellow-400">En attente de publication.</div>
         {% else %}
-            <!-- KÒD NÒT OU YO -->
             <div class="bg-white/5 border border-white/10 rounded-xl overflow-hidden mb-6">
                 <table class="w-full text-left text-sm text-gray-300">
                     <thead class="bg-white/5 text-xs uppercase text-gray-400">
-                        <tr>
-                            <th class="px-4 py-3">Critère</th>
-                            <th class="px-4 py-3 text-right">Note</th>
-                        </tr>
+                        <tr><th class="px-4 py-3">Critère</th><th class="px-4 py-3 text-right">Note</th></tr>
                     </thead>
                     <tbody class="divide-y divide-white/5">
                         {% for score in scores %}
-                        <tr>
-                            <td class="px-4 py-3">{{ score.criterion.name }}</td>
-                            <td class="px-4 py-3 text-right font-bold text-white">{{ score.score }}/10</td>
-                        </tr>
+                        <tr><td class="px-4 py-3">{{ score.criterion.name }}</td><td class="px-4 py-3 text-right font-bold text-white">{{ score.score }}/10</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -48,19 +36,23 @@
                 </div>
             </div>
 
-            <!-- KONTWÒL VIZIBILITE A -->
-            {% if allowed_artists %}
             <div class="mt-8 bg-white/5 p-5 rounded-xl border border-white/10">
-                <h3 class="text-white font-bold mb-3"><i class="fas fa-eye text-blue-400"></i> Comparer avec d'autres artistes</h3>
-                <div class="flex flex-wrap gap-2">
-                    {% for a in allowed_artists %}
-                    <a href="{{ url_for('artist.compare_scores', session_id=session.id, target_id=a.id) }}" class="px-4 py-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-lg text-sm hover:bg-blue-500/20 transition">
-                        Voir les notes de {{ a.user.full_name() }}
-                    </a>
-                    {% endfor %}
-                </div>
+                <h3 class="text-white font-bold mb-3"><i class="fas fa-users text-blue-400"></i> Comparer avec d'autres artistes</h3>
+                
+                {% if allowed_artists %}
+                    <div class="flex flex-wrap gap-2">
+                        {% for a in allowed_artists %}
+                        <a href="{{ url_for('artist.compare_scores', session_id=session.id, target_id=a.id) }}" class="px-4 py-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-lg text-sm hover:bg-blue-500/20 transition">
+                            Voir les notes de {{ a.user.full_name() }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="p-4 bg-red-500/10 border-l-4 border-red-500 rounded text-red-400 text-sm">
+                        <i class="fas fa-lock mr-2"></i> Vous n'avez pas l'autorisation nécessaire pour consulter les notes des autres participants pour ce dimanche.
+                    </div>
+                {% endif %}
             </div>
-            {% endif %}
         {% endif %}
     </div>
 </div>
@@ -71,11 +63,9 @@
         const timerElement = document.getElementById('countdown-timer');
         if (!timerElement) return;
         const targetDate = new Date(timerElement.dataset.date).getTime();
-        
         const x = setInterval(function() {
             const now = new Date().getTime();
             const distance = targetDate - now;
-            
             if (distance < 0) {
                 clearInterval(x);
                 timerElement.innerHTML = "Disponible !";
@@ -86,7 +76,7 @@
             const h = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
             const m = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
             const s = Math.floor((distance % (1000 * 60)) / 1000);
-            timerElement.innerHTML = `${d}j ${h}h ${m}m ${s}s`;
+            timerElement.innerHTML = d + "j " + h + "h " + m + "m " + s + "s";
         }, 1000);
     });
 </script>

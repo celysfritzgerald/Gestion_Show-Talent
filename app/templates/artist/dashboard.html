@@ -58,22 +58,22 @@
                     {{ artist.competition_status }}
                 </span>
                 
-                <!-- ✅ BOUTON ANALYTICS -->
-                <a href="{{ url_for('artist.analytics') }}" class="bg-blue-500/20 text-blue-400 px-4 py-2 rounded-xl text-sm font-medium hover:bg-blue-500/30 transition">
-                    <i class="fas fa-chart-pie mr-1"></i>Mes Analyses
+                <a href="{{ url_for('artist.analytics') }}" class="bg-gradient-to-r from-blue-600 to-blue-400 text-white shadow-lg shadow-blue-500/30 px-6 py-3 rounded-xl font-bold text-base transition-transform hover:scale-105 flex items-center gap-2">
+                    <i class="fas fa-chart-pie text-lg"></i> Mes Analyses
                 </a>
 
-                <!-- ✅ BOUTON KONPARE (Ak nouvo non) -->
-                {% set completed_sessions = sessions | selectattr('status', 'equalto', 'COMPLETED') | list %}
-                {% if completed_sessions %}
-                    {% set last_session = completed_sessions | last %}
-                    <a href="{{ url_for('artist.scores_detail', session_id=last_session.id) }}" class="bg-teal-500/20 text-teal-400 px-4 py-2 rounded-xl text-sm font-medium hover:bg-teal-500/30 transition">
-                        <i class="fas fa-eye mr-1"></i>Voir les autres notes
-                    </a>
+                {% if has_visibility %}
+                    {% set completed_sessions = sessions | selectattr('status', 'equalto', 'COMPLETED') | list %}
+                    {% if completed_sessions %}
+                        {% set last_session = completed_sessions | last %}
+                        <a href="{{ url_for('artist.scores_detail', session_id=last_session.id) }}" class="bg-teal-500/20 text-teal-400 border border-teal-500/30 px-5 py-3 rounded-xl font-bold text-sm hover:bg-teal-500/30 transition flex items-center gap-2">
+                            <i class="fas fa-users"></i> Voir les notes des participants
+                        </a>
+                    {% endif %}
                 {% endif %}
 
-                <a href="{{ url_for('artist.ranking') }}" class="bg-artist/20 text-artist px-4 py-2 rounded-xl text-sm font-medium hover:bg-artist/30 transition">
-                    <i class="fas fa-trophy mr-1"></i>Classement
+                <a href="{{ url_for('artist.ranking') }}" class="bg-artist/20 text-artist border border-artist/30 px-5 py-3 rounded-xl font-bold text-sm hover:bg-artist/30 transition flex items-center gap-2">
+                    <i class="fas fa-trophy"></i> Classement
                 </a>
             </div>
         </div>
@@ -85,9 +85,13 @@
                     <div class="flex justify-center mb-4 relative">
                         {% if artist.photo %}
                             <img src="{{ artist.photo|upload_url('artists') }}" alt="{{ artist.user.full_name() }}" class="profile-avatar" onerror="this.style.display='none'; document.getElementById('default-avatar').style.display='flex';">
-                            <div id="default-avatar" class="profile-avatar items-center justify-center text-4xl hidden" style="background: rgba(124, 58, 237, 0.1);">🎤</div>
+                            <div id="default-avatar" class="profile-avatar items-center justify-center text-4xl hidden" style="background: rgba(124, 58, 237, 0.1);">
+                                <i class="fas fa-microphone text-purple-400"></i>
+                            </div>
                         {% else %}
-                            <div class="profile-avatar flex items-center justify-center text-4xl" style="background: rgba(124, 58, 237, 0.1);">🎤</div>
+                            <div class="profile-avatar flex items-center justify-center text-4xl" style="background: rgba(124, 58, 237, 0.1);">
+                                <i class="fas fa-microphone text-purple-400"></i>
+                            </div>
                         {% endif %}
                     </div>
                     <h2 class="text-xl font-bold text-white">{{ artist.user.full_name() }}</h2>
@@ -111,7 +115,7 @@
 
             <div class="lg:col-span-2 space-y-6">
 
-                <!-- Résultats avec Cadenas ak Nouvo Bouton Détails -->
+                <!-- Résultats -->
                 <div class="profile-card">
                     <div class="flex items-center gap-3 mb-4">
                         <i class="fas fa-chart-bar text-artist"></i>
@@ -128,12 +132,9 @@
                                     <span class="text-xs text-yellow-400 block mt-1">En attente</span>
                                 {% elif data.complete %}
                                     <div class="result-total mb-2">{{ data.total }}/{{ data.max_score }}</div>
-                                    
-                                    <!-- ✅ BOUTON DÉTAILS AK KOULÈ AK GWOSÈ -->
                                     <a href="{{ url_for('artist.scores_detail', session_id=data.session_id) }}" class="w-full py-2.5 mt-2 bg-[#D9B26F] text-[#0B1120] font-bold rounded-lg text-sm flex items-center justify-center gap-1 hover:bg-yellow-500 hover:scale-105 transition-all shadow-md">
                                         Détails <i class="fas fa-arrow-right ml-1"></i>
                                     </a>
-                                    
                                 {% else %}
                                     <div class="text-gray-500 text-sm mt-1">- / {{ data.max_score }}</div>
                                     <span class="text-xs text-yellow-400 block mt-1">En attente</span>
@@ -161,7 +162,7 @@
                         {% for comment in comments %}
                         <div class="comment-item">
                             <p class="comment-text">{{ comment.comment }}</p>
-                            <div class="comment-meta mt-1">{{ comment.jury.full_name() }} • Dimanche {{ comment.session.number }}</div>
+                            <div class="comment-meta mt-1">{{ comment.jury.full_name() }} - Dimanche {{ comment.session.number }}</div>
                         </div>
                         {% endfor %}
                     </div>
@@ -170,7 +171,7 @@
                     {% endif %}
                 </div>
 
-                <!-- Classement général (Avec Filtè) -->
+                <!-- Classement -->
                 <div class="profile-card">
                     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                         <div class="flex items-center gap-3">
