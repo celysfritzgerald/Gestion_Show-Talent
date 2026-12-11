@@ -2,28 +2,38 @@
 <html>
 <head>
     <style>
-        @page { size: A4; margin: 20mm; }
+        @page { size: A4 landscape; margin: 15mm; }
         body { font-family: Helvetica, Arial, sans-serif; color: #333; font-size: 12px; }
         .page-break { page-break-after: always; }
         .header { text-align: center; border-bottom: 2px solid #1FA6A6; padding-bottom: 10px; margin-bottom: 20px; }
         h1 { color: #1FA6A6; margin: 0; font-size: 24px; }
         h2 { color: #333; font-size: 16px; margin-top: 5px; }
         h3 { color: #1FA6A6; border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-top: 20px; }
+        
         table { width: 100%; border-collapse: collapse; margin-top: 15px; }
         th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
         th { background-color: #f0fdfa; color: #1FA6A6; font-weight: bold; }
-        .comment-box { background: #f9f9f9; padding: 10px; margin-bottom: 10px; border-left: 3px solid #D9B26F; }
-        .comment-author { font-weight: bold; color: #1FA6A6; }
+        
+        /* Style pou tablo detay lan */
+        .detail-table th, .detail-table td {
+            text-align: center;
+            font-size: 10px;
+            padding: 4px;
+        }
+        .detail-table th:first-child, .detail-table td:first-child {
+            text-align: left;
+            font-weight: bold;
+            width: 150px;
+        }
     </style>
 </head>
 <body>
-    <!-- PAJ 1 : Kouvèti & Klasman Dimanch lan -->
+    <!-- PAJ 1 : Klasman Dimanch lan -->
     <div class="header">
         <h1>Show Talent 4ème Édition</h1>
-        <h2>Rapport Officiel - Dimanche {{ session.number }}</h2>
+        <h2>Classement - Dimanche {{ session.number }}</h2>
     </div>
     
-    <h3>Classement du Dimanche</h3>
     <table>
         <tr><th>Rang</th><th>Artiste</th><th>Score Total</th></tr>
         {% for artist, total in sunday_scores %}
@@ -34,10 +44,45 @@
         </tr>
         {% endfor %}
     </table>
-    
-    <div class="page-break"></div>
 
-    <!-- PAJ 2 : Klasman Global la -->
+    <!-- PAJ 2 : Detay Nòt pa Kritè -->
+    <div class="page-break"></div>
+    <div class="header">
+        <h1>Show Talent 4ème Édition</h1>
+        <h2>Détail des Notes par Critère - Dimanche {{ session.number }}</h2>
+    </div>
+    
+    <table class="detail-table">
+        <thead>
+            <tr>
+                <th>Artiste</th>
+                {% for crit in criteria %}
+                    <th>{{ crit.name }}</th>
+                {% endfor %}
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for artist, total in sunday_scores %}
+            <tr>
+                <td>{{ artist.user.last_name }} {{ artist.user.first_name }}</td>
+                {% for crit in criteria %}
+                    <td>
+                        {% if detailed_scores[artist.id][crit.id] %}
+                            {{ detailed_scores[artist.id][crit.id] }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                {% endfor %}
+                <td><strong>{{ total|round(1) }}</strong></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- PAJ 3 : Klasman Global Kimilatif -->
+    <div class="page-break"></div>
     <div class="header">
         <h1>Show Talent 4ème Édition</h1>
         <h2>Classement Cumulatif</h2>
@@ -52,21 +97,5 @@
         </tr>
         {% endfor %}
     </table>
-
-    <div class="page-break"></div>
-
-    <!-- PAJ 3 : Kòmantè Jiri yo -->
-    <div class="header">
-        <h1>Show Talent 4ème Édition</h1>
-        <h2>Commentaires du Jury - Dimanche {{ session.number }}</h2>
-    </div>
-    {% for c in comments %}
-    <div class="comment-box">
-        <div class="comment-author">{{ c.artist.user.first_name }} {{ c.artist.user.last_name }} :</div>
-        <div style="font-style: italic; margin-top: 5px;">"{{ c.comment }}"</div>
-    </div>
-    {% else %}
-    <p>Aucun commentaire pour ce dimanche.</p>
-    {% endfor %}
 </body>
 </html>

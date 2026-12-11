@@ -2475,19 +2475,25 @@ def correct_scores():
 @admin_required
 def sunday_report(session_id):
     try:
-        # ✅ KORIKSYON: Enpòte pisa byen dirèkteman
         import io
         from flask import make_response
         from xhtml2pdf import pisa 
 
         session_obj = CompetitionSession.query.get_or_404(session_id)
+        criteria = Criterion.query.order_by(Criterion.id).all()
         
-        # Klasman Dimanch
+        # 1. Klasman Dimanch (Total pa atis)
         sunday_scores = db.session.query(Artist, func.sum(Score.score).label('total')).join(Score).filter(
             Score.session_id == session_id
         ).group_by(Artist.id).order_by(func.sum(Score.score).desc()).all()
         
-        # Klasman Global (Sware ki COMPLETED)
+        # 2. Detay nòt pa kritè pou chak atis
+        detailed_scores = {}
+        for artist, total in sunday_scores:
+            artist_scores = Score.query.filter_by(artist_id=artist.id, session_id=session_id).all()
+            detailed_scores[artist.id] = {s.criterion_id: s.score for s in artist_scores}
+        
+        # 3. Klasman Global Kimilatif (Sware ki COMPLETED)
         completed_sessions = CompetitionSession.query.filter_by(status='COMPLETED').all()
         global_scores = []
         for a in Artist.query.filter_by(competition_status='ACTIVE').all():
@@ -2499,25 +2505,25 @@ def sunday_report(session_id):
             if t > 0: global_scores.append({'artist': a, 'total': t})
         global_scores.sort(key=lambda x: x['total'], reverse=True)
 
-        # Kòmantè Jiri yo
-        comments = Comment.query.filter_by(session_id=session_id).all()
+        # ✅ NOU PA CHÈCHE KÒMANTÈ YO ANKÒ
         
         # Jenere HTML
         html = render_template(
             'admin/pdf_report.html', 
             session=session_obj, 
             sunday_scores=sunday_scores, 
-            global_scores=global_scores,
-            comments=comments
+            detailed_scores=detailed_scores,
+            criteria=criteria,
+            global_scores=global_scores
         )
         
-        # Jenere PDF ak Encoding UTF-8
+        # Jenere PDF
         result = io.BytesIO()
         pdf = pisa.CreatePDF(io.BytesIO(html.encode("UTF-8")), dest=result, encoding='utf-8')
         
         if pdf.err:
             current_app.logger.error(f"Erreur Pisa: {pdf.err}")
-            flash("Erreur de génération du PDF. Vérifiez les données.", "danger")
+            flash("Erreur de génération du PDF.", "danger")
             return redirect(url_for('admin.sundays'))
             
         response = make_response(result.getvalue())
@@ -2529,7 +2535,7 @@ def sunday_report(session_id):
         current_app.logger.error(f"Erreur sunday_report: {str(e)}")
         flash(f"Erreur technique: {str(e)}", "danger")
         return redirect(url_for('admin.sundays'))
-    
+        
         # ============================================================
 # KONTWÒL VIZIBILITE (MATRIX)
 # ============================================================
