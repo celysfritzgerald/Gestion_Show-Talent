@@ -8,9 +8,6 @@
 
 {% block extra_css %}
 <style>
-    /* ============================================================
-       SECTION ÉVALUATION - DARK GLASSMORPHISM
-    ============================================================ */
     .evaluation-section {
         padding: 40px 12px;
         background-color: #0B1120;
@@ -25,9 +22,7 @@
         box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
     }
 
-    /* ============================================================
-       INPUTS SCORE
-    ============================================================ */
+    /* INPUTS SCORE */
     .score-input {
         width: 60px;
         text-align: center;
@@ -65,9 +60,7 @@
         opacity: 0.6;
     }
 
-    /* ============================================================
-       TEXTAREA COMMENTAIRE
-    ============================================================ */
+    /* TEXTAREA COMMENTAIRE */
     .comment-textarea {
         width: 100%;
         min-height: 50px;
@@ -95,9 +88,7 @@
         opacity: 0.6;
     }
 
-    /* ============================================================
-       EN-TÊTE CRITÈRES (vertical)
-    ============================================================ */
+    /* EN-TÊTE CRITÈRES */
     .criterion-header {
         writing-mode: vertical-lr;
         text-orientation: mixed;
@@ -110,16 +101,10 @@
         white-space: nowrap;
     }
 
-    .table-row-hover {
-        transition: background-color 0.2s ease;
-    }
-    .table-row-hover:hover {
-        background-color: rgba(255, 255, 255, 0.03);
-    }
+    .table-row-hover { transition: background-color 0.2s ease; }
+    .table-row-hover:hover { background-color: rgba(255, 255, 255, 0.03); }
 
-    /* ============================================================
-       BADGES STATUT
-    ============================================================ */
+    /* BADGES STATUT */
     .badge-status {
         padding: 4px 12px;
         border-radius: 9999px;
@@ -128,68 +113,20 @@
         text-transform: uppercase;
         letter-spacing: 0.5px;
     }
-    .badge-completed {
-        background: rgba(59, 130, 246, 0.15);
-        color: #60a5fa;
-        border: 1px solid rgba(59, 130, 246, 0.3);
-    }
-    .badge-in-progress {
-        background: rgba(250, 204, 21, 0.15);
-        color: #facc15;
-        border: 1px solid rgba(250, 204, 21, 0.3);
-    }
-    .badge-pending {
-        background: rgba(148, 163, 184, 0.15);
-        color: #cbd5e1;
-        border: 1px solid rgba(148, 163, 184, 0.3);
-    }
+    .badge-completed { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+    .badge-in-progress { background: rgba(250, 204, 21, 0.15); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.3); }
+    .badge-pending { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
 
-    /* ============================================================
-       RESPONSIVE
-    ============================================================ */
     @media (max-width: 768px) {
-        .evaluation-section {
-            padding: 20px 8px;
-        }
-        .score-input {
-            width: 46px;
-            font-size: 0.75rem;
-            padding: 4px 2px;
-        }
-        .criterion-header {
-            font-size: 0.6rem;
-            min-height: 60px;
-            padding: 4px 2px;
-        }
-        .comment-textarea {
-            min-height: 40px;
-            font-size: 0.75rem;
-            padding: 6px 8px;
-        }
+        .evaluation-section { padding: 20px 8px; }
+        .score-input { width: 46px; font-size: 0.75rem; padding: 4px 2px; }
+        .criterion-header { font-size: 0.6rem; min-height: 60px; padding: 4px 2px; }
+        .comment-textarea { min-height: 40px; font-size: 0.75rem; padding: 6px 8px; }
     }
 
-    /* ============================================================
-       ACCESSIBILITÉ
-    ============================================================ */
     .sr-only {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-        border: 0;
-    }
-
-    /* Réduire les animations si l'utilisateur le souhaite */
-    @media (prefers-reduced-motion: reduce) {
-        *, *::before, *::after {
-            animation-duration: 0.01ms !important;
-            animation-iteration-count: 1 !important;
-            transition-duration: 0.01ms !important;
-        }
+        position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+        overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
     }
 </style>
 {% endblock %}
@@ -198,9 +135,7 @@
 <main class="evaluation-section" role="main">
     <div class="container mx-auto px-3 sm:px-4 max-w-7xl">
 
-        <!-- ============================================================
-             HEADER
-             ============================================================ -->
+        <!-- HEADER -->
         <header class="glass-card rounded-2xl p-4 sm:p-6 md:p-8 mb-6">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div class="min-w-0">
@@ -221,9 +156,9 @@
                         {% if session.status == 'COMPLETED' %}badge-completed
                         {% elif session.status == 'IN_PROGRESS' %}badge-in-progress
                         {% else %}badge-pending{% endif %}">
-                        {% if session.status == 'COMPLETED' %}✓ Terminé
-                        {% elif session.status == 'IN_PROGRESS' %}● En cours
-                        {% else %}◯ À venir{% endif %}
+                        {% if session.status == 'COMPLETED' %}Terminé
+                        {% elif session.status == 'IN_PROGRESS' %}En cours
+                        {% else %}À venir{% endif %}
                     </span>
                     <a href="{{ url_for('jury.dashboard') }}"
                        class="px-3 sm:px-4 py-2 rounded-xl text-xs font-semibold text-gray-300 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-yellow-400/40 transition inline-flex items-center gap-2">
@@ -234,9 +169,7 @@
             </div>
         </header>
 
-        <!-- ============================================================
-             TABLEAU D'ÉVALUATION
-             ============================================================ -->
+        <!-- TABLEAU D'ÉVALUATION -->
         {% if artists %}
         <section class="glass-card rounded-2xl overflow-hidden mb-6" aria-label="Tableau d'évaluation des artistes">
             <div class="overflow-x-auto">
@@ -245,24 +178,18 @@
 
                     <thead class="bg-white/[0.02] border-b border-white/10">
                         <tr>
-                            <th scope="col"
-                                class="px-3 sm:px-4 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider sticky left-0 bg-[#0f172a] z-20"
-                                style="min-width: 160px;">
+                            <th scope="col" class="px-3 sm:px-4 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider sticky left-0 bg-[#0f172a] z-20" style="min-width: 160px;">
                                 Artiste
                             </th>
 
                             {% for criterion in criteria %}
-                            <th scope="col"
-                                class="px-2 py-3 text-center text-xs font-semibold text-gray-400 uppercase tracking-wider"
-                                style="min-width: 72px;">
+                            <th scope="col" class="px-2 py-3 text-center text-xs font-semibold text-gray-400 uppercase tracking-wider" style="min-width: 72px;">
                                 <div class="criterion-header mx-auto">{{ criterion.name }}</div>
                                 <div class="text-[10px] text-gray-500 mt-1 font-mono">/10</div>
                             </th>
                             {% endfor %}
 
-                            <th scope="col"
-                                class="px-3 sm:px-4 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider"
-                                style="min-width: 200px;">
+                            <th scope="col" class="px-3 sm:px-4 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider" style="min-width: 200px;">
                                 Commentaire
                             </th>
                         </tr>
@@ -271,15 +198,10 @@
                     <tbody class="divide-y divide-white/5">
                         {% for artist in artists %}
                         <tr class="table-row-hover">
-                            <th scope="row"
-                                class="px-3 sm:px-4 py-3 whitespace-nowrap sticky left-0 bg-[#0f172a] z-10 border-r border-white/5 font-normal">
+                            <th scope="row" class="px-3 sm:px-4 py-3 whitespace-nowrap sticky left-0 bg-[#0f172a] z-10 border-r border-white/5 font-normal">
                                 <div class="flex items-center gap-2 sm:gap-3">
                                     {% if artist.photo %}
-                                        <img src="{{ artist.photo|upload_url('artists') }}"
-                                             alt="{{ artist.user.full_name() }}"
-                                             class="w-9 h-9 rounded-full object-cover ring-2 ring-yellow-400/30 flex-shrink-0"
-                                             width="36" height="36" loading="lazy" decoding="async"
-                                             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                                        <img src="{{ artist.photo|upload_url('artists') }}" alt="{{ artist.user.full_name() }}" class="w-9 h-9 rounded-full object-cover ring-2 ring-yellow-400/30 flex-shrink-0" width="36" height="36" loading="lazy" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
                                         <div class="w-9 h-9 rounded-full bg-yellow-400/10 border border-yellow-400/20 items-center justify-center flex-shrink-0" style="display:none;">
                                             <i class="fas fa-user text-yellow-400 text-xs" aria-hidden="true"></i>
                                         </div>
@@ -289,21 +211,15 @@
                                         </div>
                                     {% endif %}
                                     <div class="min-w-0">
-                                        <p class="font-semibold text-sm text-white truncate max-w-[110px]">
-                                            {{ artist.user.full_name() }}
-                                        </p>
-                                        <span class="font-mono text-[10px] text-yellow-400 bg-yellow-400/10 border border-yellow-400/20 px-1.5 py-0.5 rounded">
-                                            {{ artist.code }}
-                                        </span>
+                                        <p class="font-semibold text-sm text-white truncate max-w-[110px]">{{ artist.user.full_name() }}</p>
+                                        <span class="font-mono text-[10px] text-yellow-400 bg-yellow-400/10 border border-yellow-400/20 px-1.5 py-0.5 rounded">{{ artist.code }}</span>
                                     </div>
                                 </div>
                             </th>
 
                             {% for criterion in criteria %}
                             <td class="px-2 py-3 text-center align-middle">
-                                <label for="score-{{ artist.id }}-{{ criterion.id }}" class="sr-only">
-                                    Note pour {{ artist.user.full_name() }} - {{ criterion.name }}
-                                </label>
+                                <label for="score-{{ artist.id }}-{{ criterion.id }}" class="sr-only">Note pour {{ artist.user.full_name() }} - {{ criterion.name }}</label>
                                 <input type="number"
                                        id="score-{{ artist.id }}-{{ criterion.id }}"
                                        class="score-input px-2 py-1.5 rounded-lg text-center"
@@ -320,9 +236,7 @@
                             {% endfor %}
 
                             <td class="px-3 sm:px-4 py-3 align-middle">
-                                <label for="comment-{{ artist.id }}" class="sr-only">
-                                    Commentaire pour {{ artist.user.full_name() }}
-                                </label>
+                                <label for="comment-{{ artist.id }}" class="sr-only">Commentaire pour {{ artist.user.full_name() }}</label>
                                 <textarea id="comment-{{ artist.id }}"
                                           class="comment-textarea px-3 py-2 rounded-lg"
                                           data-artist="{{ artist.id }}"
@@ -345,39 +259,34 @@
             <p class="text-gray-500 text-sm mt-2">Les artistes apparaîtront une fois inscrits dans la compétition.</p>
         </div>
         {% endif %}
-
-        <!-- ============================================================
-             BARRE D'INFO
-             ============================================================ -->
-        <div class="glass-card rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-gray-400">
-            <div class="flex items-center gap-2">
-                <i class="fas fa-info-circle text-yellow-400" aria-hidden="true"></i>
-                <span>Sauvegarde automatique</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-3 sm:gap-6">
-                <span class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                    <span class="text-gray-300">Enregistré</span>
-                </span>
-                <span class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                    <span class="text-gray-300">En cours</span>
-                </span>
-                <span class="flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-                    <span class="text-gray-300">Erreur</span>
-                </span>
-                <span class="flex items-center gap-2 text-gray-500">
-                    <kbd class="px-1.5 py-0.5 bg-white/5 border border-white/10 rounded text-[10px] font-mono">Ctrl</kbd>
-                    <span>+</span>
-                    <kbd class="px-1.5 py-0.5 bg-white/5 border border-white/10 rounded text-[10px] font-mono">Entrée</kbd>
-                    <span>pour sauver un commentaire</span>
-                </span>
-            </div>
-        </div>
-
     </div>
 </main>
+
+<!-- MODALE POUR CONSEIL OBLIGATOIRE -->
+<div id="adviceModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="bg-[#0B1120] border border-white/10 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl">
+        <div class="text-center mb-6">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center bg-red-500/10 border border-red-500/30">
+                <i class="fas fa-exclamation-triangle text-red-400 text-2xl" aria-hidden="true"></i>
+            </div>
+            <h3 class="text-xl font-bold text-white mb-2">Conseil Obligatoire</h3>
+            <p class="text-sm text-gray-400">
+                Vous avez attribué une note de <strong id="modalScoreDisplay" class="text-red-400"></strong>/10. <br>Vous devez justifier cette note en donnant un conseil à l'artiste.
+            </p>
+        </div>
+
+        <textarea id="modalCommentInput" rows="3" class="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-white placeholder-gray-500 focus:border-yellow-400 outline-none mb-4" placeholder="Votre conseil pour l'artiste..."></textarea>
+
+        <div class="flex gap-3">
+            <button type="button" onclick="closeAdviceModal()" class="flex-1 py-3 bg-white/5 border border-white/10 text-gray-300 rounded-xl font-bold text-sm hover:bg-white/10 transition">
+                Annuler
+            </button>
+            <button type="button" id="validateAdviceBtn" class="flex-1 py-3 rounded-xl font-bold text-sm hover:scale-105 transition bg-yellow-500 text-black">
+                Valider le conseil
+            </button>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
@@ -385,49 +294,26 @@
 (function() {
     'use strict';
 
-    // ============================================================
-    // CONFIGURATION
-    // ============================================================
     var SESSION_ID = parseInt('{{ session.id }}', 10);
     var CSRF_TOKEN = '{{ csrf_token() }}';
     var IS_COMPLETED = {{ 'true' if session.status == 'COMPLETED' else 'false' }};
-    var SAVE_SCORE_DELAY = 800;
-    var SAVE_COMMENT_DELAY = 1000;
-
+    
     if (IS_COMPLETED) return;
 
-    // ============================================================
-    // UTILITAIRES
-    // ============================================================
-    function getData(el, name) {
-        return el.getAttribute('data-' + name);
-    }
-
-    function setStatus(el, status) {
-        el.classList.remove('saved', 'error');
-        if (status === 'saved') {
-            el.classList.add('saved');
-            setTimeout(function() { el.classList.remove('saved'); }, 1500);
-        } else if (status === 'error') {
-            el.classList.add('error');
-        }
-    }
+    // Modal Variables
+    var adviceModal = document.getElementById('adviceModal');
+    var modalScoreDisplay = document.getElementById('modalScoreDisplay');
+    var modalCommentInput = document.getElementById('modalCommentInput');
+    var validateAdviceBtn = document.getElementById('validateAdviceBtn');
+    
+    var pendingScoreData = null;
 
     function showToast(message, type) {
-        // Petit toast non-bloquant au lieu de alert()
         var toast = document.createElement('div');
-        toast.style.cssText =
-            'position:fixed;bottom:20px;right:20px;z-index:9999;' +
-            'padding:12px 20px;border-radius:12px;font-size:14px;font-weight:600;' +
-            'color:#fff;max-width:320px;box-shadow:0 8px 32px rgba(0,0,0,0.5);' +
-            'background:' + (type === 'error' ? '#dc2626' : '#16a34a') + ';' +
-            'transform:translateY(20px);opacity:0;transition:all 0.3s ease;';
+        toast.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:9999;padding:12px 20px;border-radius:12px;font-size:14px;font-weight:600;color:#fff;max-width:320px;box-shadow:0 8px 32px rgba(0,0,0,0.5);background:' + (type === 'error' ? '#dc2626' : '#16a34a') + ';transform:translateY(20px);opacity:0;transition:all 0.3s ease;';
         toast.textContent = message;
         document.body.appendChild(toast);
-        requestAnimationFrame(function() {
-            toast.style.transform = 'translateY(0)';
-            toast.style.opacity = '1';
-        });
+        requestAnimationFrame(function() { toast.style.transform = 'translateY(0)'; toast.style.opacity = '1'; });
         setTimeout(function() {
             toast.style.opacity = '0';
             toast.style.transform = 'translateY(20px)';
@@ -435,201 +321,160 @@
         }, 3000);
     }
 
-    // ============================================================
-    // SAUVEGARDE DES NOTES
-    // ============================================================
-    var scoreTimeouts = {};
-    var scoreInputs = document.querySelectorAll('.score-input:not([disabled])');
-
-    function saveScore(input) {
-        var artistId = parseInt(getData(input, 'artist'), 10);
-        var criterionId = parseInt(getData(input, 'criterion'), 10);
-        var raw = input.value.trim();
-
-        // Si vide → on ne sauvegarde pas
-        if (raw === '') return;
-
-        var score = parseFloat(raw);
-        if (isNaN(score) || score < 0 || score > 10) {
-            setStatus(input, 'error');
-            return;
-        }
-        score = Math.round(score * 10) / 10;
-        input.value = score;
-
-        var originalValue = input.value;
-        input.disabled = true;
-
-        fetch('/jury/api/save-score', {
+    // SAUVEGARDE COMMENTAIRE (API)
+    function saveCommentAPI(artistId, commentText) {
+        return fetch('/jury/api/save-comment', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': CSRF_TOKEN
-            },
-            body: JSON.stringify({
-                artist_id: artistId,
-                session_id: SESSION_ID,
-                criterion_id: criterionId,
-                score: score
-            })
-        })
-        .then(function(response) {
-            return response.json().then(function(data) {
-                return { ok: response.ok, data: data };
-            });
-        })
-        .then(function(result) {
-            input.disabled = false;
-            if (result.ok && result.data.success) {
-                setStatus(input, 'saved');
-            } else {
-                setStatus(input, 'error');
-                input.value = originalValue;
-                showToast(result.data.error || 'Erreur de sauvegarde', 'error');
-            }
-        })
-        .catch(function() {
-            input.disabled = false;
-            setStatus(input, 'error');
-            showToast('Erreur de connexion', 'error');
-        });
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+            body: JSON.stringify({ artist_id: artistId, session_id: SESSION_ID, comment: commentText })
+        }).then(res => res.json());
     }
 
-    scoreInputs.forEach(function(input) {
-        var key = getData(input, 'artist') + '_' + getData(input, 'criterion');
+    // SAUVEGARDE NOTE (API)
+    function saveScoreAPI(artistId, criterionId, score) {
+        return fetch('/jury/api/save-score', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+            body: JSON.stringify({ artist_id: artistId, session_id: SESSION_ID, criterion_id: criterionId, score: score })
+        }).then(res => res.json());
+    }
 
-        input.addEventListener('input', function() {
-            var val = this.value.trim();
+    // FERMER MODAL
+    window.closeAdviceModal = function() {
+        adviceModal.classList.add('hidden');
+        adviceModal.classList.remove('flex');
+        if (pendingScoreData && pendingScoreData.input) {
+            // Si on annule, on remet l'ancienne valeur (ou vide)
+            pendingScoreData.input.value = pendingScoreData.originalValue;
+            pendingScoreData.input.classList.remove('error', 'saved');
+        }
+        pendingScoreData = null;
+    };
 
-            // Vide : reset
-            if (val === '') {
-                this.classList.remove('error', 'saved');
-                if (scoreTimeouts[key]) {
-                    clearTimeout(scoreTimeouts[key]);
-                    delete scoreTimeouts[key];
-                }
-                return;
+    // VALIDER MODAL
+    validateAdviceBtn.addEventListener('click', function() {
+        var text = modalCommentInput.value.trim();
+        if (!text || text.length < 5) {
+            showToast("Veuillez écrire un conseil valide (au moins 5 caractères).", "error");
+            return;
+        }
+        
+        this.disabled = true;
+        this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Envoi...';
+
+        var artistId = pendingScoreData.artistId;
+        var criterionId = pendingScoreData.criterionId;
+        var score = pendingScoreData.score;
+
+        // 1. Sauvegarder le commentaire
+        saveCommentAPI(artistId, text).then(function() {
+            // 2. Mettre à jour la textarea principale
+            var mainTextarea = document.getElementById('comment-' + artistId);
+            if (mainTextarea) {
+                mainTextarea.value = text;
+                mainTextarea.classList.add('saved');
+                setTimeout(() => mainTextarea.classList.remove('saved'), 1500);
             }
 
-            // Validation instantanée
-            var num = parseFloat(val);
-            if (isNaN(num) || num < 0 || num > 10) {
-                this.classList.add('error');
-                this.classList.remove('saved');
-                return;
+            // 3. Sauvegarder la note
+            return saveScoreAPI(artistId, criterionId, score);
+        }).then(function(res) {
+            if (res.success) {
+                showToast("Note et conseil enregistrés.", "success");
+                pendingScoreData.input.classList.add('saved');
+                setTimeout(() => pendingScoreData.input.classList.remove('saved'), 1500);
+                closeAdviceModal();
             } else {
-                this.classList.remove('error');
+                showToast(res.error || "Erreur", "error");
             }
-
-            // Debounce
-            if (scoreTimeouts[key]) clearTimeout(scoreTimeouts[key]);
-            scoreTimeouts[key] = setTimeout(function() {
-                saveScore(input);
-                delete scoreTimeouts[key];
-            }, SAVE_SCORE_DELAY);
-        });
-
-        input.addEventListener('blur', function() {
-            var val = this.value.trim();
-            if (val === '') return;
-            var num = parseFloat(val);
-            if (isNaN(num) || num < 0 || num > 10) return;
-
-            // Sauvegarde immédiate au blur
-            if (scoreTimeouts[key]) {
-                clearTimeout(scoreTimeouts[key]);
-                delete scoreTimeouts[key];
-            }
-            saveScore(this);
-        });
-
-        // Navigation clavier : flèches ↑↓ pour incrémenter
-        input.addEventListener('keydown', function(e) {
-            if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                var v = parseFloat(this.value) || 0;
-                this.value = Math.min(10, Math.round((v + 0.5) * 10) / 10);
-                this.dispatchEvent(new Event('input'));
-            } else if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                var v2 = parseFloat(this.value) || 0;
-                this.value = Math.max(0, Math.round((v2 - 0.5) * 10) / 10);
-                this.dispatchEvent(new Event('input'));
-            }
+        }).catch(function() {
+            showToast("Erreur de connexion", "error");
+        }).finally(function() {
+            validateAdviceBtn.disabled = false;
+            validateAdviceBtn.innerHTML = 'Valider le conseil';
         });
     });
 
-    // ============================================================
-    // SAUVEGARDE DES COMMENTAIRES
-    // ============================================================
-    var commentTimeouts = {};
-    var commentTextareas = document.querySelectorAll('.comment-textarea:not([disabled])');
+    // ÉCOUTEURS SUR LES INPUTS DE NOTE
+    var scoreTimeouts = {};
+    var scoreInputs = document.querySelectorAll('.score-input:not([disabled])');
 
-    function saveComment(textarea) {
-        var artistId = parseInt(getData(textarea, 'artist'), 10);
-        var comment = textarea.value;
+    scoreInputs.forEach(function(input) {
+        var key = input.getAttribute('data-artist') + '_' + input.getAttribute('data-criterion');
 
-        fetch('/jury/api/save-comment', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': CSRF_TOKEN
-            },
-            body: JSON.stringify({
-                artist_id: artistId,
-                session_id: SESSION_ID,
-                comment: comment
-            })
-        })
-        .then(function(response) {
-            return response.json().then(function(data) {
-                return { ok: response.ok, data: data };
-            });
-        })
-        .then(function(result) {
-            if (result.ok && result.data.success) {
-                setStatus(textarea, 'saved');
-            } else {
-                setStatus(textarea, 'error');
-                showToast(result.data.error || 'Erreur de sauvegarde', 'error');
+        input.addEventListener('change', function() {
+            var val = this.value.trim();
+            if (val === '') return;
+
+            var score = parseFloat(val);
+            if (isNaN(score) || score < 0 || score > 10) {
+                this.classList.add('error');
+                return;
             }
-        })
-        .catch(function() {
-            setStatus(textarea, 'error');
-            showToast('Erreur de connexion', 'error');
-        });
-    }
+            
+            var artistId = parseInt(this.getAttribute('data-artist'), 10);
+            var criterionId = parseInt(this.getAttribute('data-criterion'), 10);
 
-    commentTextareas.forEach(function(textarea) {
-        var key = getData(textarea, 'artist');
-
-        textarea.addEventListener('input', function() {
-            this.style.borderColor = '#f59e0b';
-
-            if (commentTimeouts[key]) clearTimeout(commentTimeouts[key]);
-            commentTimeouts[key] = setTimeout(function() {
-                saveComment(textarea);
-                delete commentTimeouts[key];
-            }, SAVE_COMMENT_DELAY);
-        });
-
-        textarea.addEventListener('keydown', function(e) {
-            if (e.ctrlKey && e.key === 'Enter') {
-                e.preventDefault();
-                if (commentTimeouts[key]) {
-                    clearTimeout(commentTimeouts[key]);
-                    delete commentTimeouts[key];
+            // SI LA NOTE < 8, ON OUVRE LA MODALE
+            if (score < 8) {
+                var commentTextarea = document.getElementById('comment-' + artistId);
+                // Si aucun commentaire n'existe encore, on ouvre la modale
+                if (!commentTextarea.value.trim()) {
+                    pendingScoreData = {
+                        input: this,
+                        artistId: artistId,
+                        criterionId: criterionId,
+                        score: score,
+                        originalValue: this.getAttribute('data-original') || ''
+                    };
+                    this.classList.remove('saved');
+                    modalScoreDisplay.textContent = score;
+                    modalCommentInput.value = '';
+                    adviceModal.classList.remove('hidden');
+                    adviceModal.classList.add('flex');
+                    setTimeout(() => modalCommentInput.focus(), 100);
+                    return; // On arrête là, on ne sauvegarde pas encore
                 }
-                saveComment(this);
             }
-        });
 
-        textarea.addEventListener('blur', function() {
-            if (commentTimeouts[key]) {
-                clearTimeout(commentTimeouts[key]);
-                delete commentTimeouts[key];
-                saveComment(this);
-            }
+            // SINON (Note >= 8 ou commentaire déjà présent), ON SAUVEGARDE NORMALEMENT
+            this.disabled = true;
+            this.classList.remove('error');
+            
+            if (scoreTimeouts[key]) clearTimeout(scoreTimeouts[key]);
+            scoreTimeouts[key] = setTimeout(() => {
+                saveScoreAPI(artistId, criterionId, score).then(res => {
+                    this.disabled = false;
+                    if (res.success) {
+                        this.classList.add('saved');
+                        setTimeout(() => this.classList.remove('saved'), 1500);
+                    } else {
+                        this.classList.add('error');
+                        showToast(res.error, "error");
+                    }
+                    delete scoreTimeouts[key];
+                });
+            }, 500);
+        });
+    });
+
+    // GESTION DE LA TEXTAREA PRINCIPALE (Si le jury écrit directement dedans)
+    var commentTimeouts = {};
+    document.querySelectorAll('.comment-textarea:not([disabled])').forEach(function(textarea) {
+        textarea.addEventListener('change', function() {
+            var artistId = parseInt(this.getAttribute('data-artist'), 10);
+            var comment = this.value;
+            
+            if (commentTimeouts[artistId]) clearTimeout(commentTimeouts[artistId]);
+            commentTimeouts[artistId] = setTimeout(() => {
+                saveCommentAPI(artistId, comment).then(res => {
+                    if (res.success) {
+                        this.classList.add('saved');
+                        setTimeout(() => this.classList.remove('saved'), 1500);
+                    }
+                    delete commentTimeouts[artistId];
+                });
+            }, 1000);
         });
     });
 

@@ -141,7 +141,7 @@ def save_score():
             
             if not existing_comment or len(existing_comment.comment.strip()) < 5:
                 return jsonify({
-                    'error': 'Action requise : Vous avez attribué une note inférieure à 8. Vous devez écrire un commentaire expliquant pourquoi dans la case commentaire avant de valider.'
+                    'error': 'Action requise : Vous avez attribué une note inférieure à 8. Vous devez d\'abord écrire un conseil pour l\'artiste dans la case prévue avant de valider.'
                 }), 400
 
         score = Score.query.filter_by(
