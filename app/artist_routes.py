@@ -1,4 +1,5 @@
 from flask import Blueprint, render_template, abort, session, flash, redirect, url_for, current_app, request
+from datetime import datetime
 from app import db
 from app.models import User, Artist, Score, Comment, CompetitionSession, Criterion, ScoreVisibility
 from app.permissions import artist_required
@@ -12,14 +13,28 @@ def dashboard():
     try:
         user = User.query.get(session['user_id'])
         artist = user.artist_profile
+        now = datetime.utcnow() # ✅ Nou ajoute sa pou verifye lè a
         
         sessions = CompetitionSession.query.order_by(CompetitionSession.number).all()
         session_scores = {}
         
         for session_obj in sessions:
-            is_published = (session_obj.status == 'COMPLETED') or session_obj.results_published
+            # ✅ NOUVO LOJIK KONT A REBOURS
+            is_published = False
+            if session_obj.results_published:
+                is_published = True
+            elif session_obj.results_publish_at:
+                if now >= session_obj.results_publish_at:
+                    is_published = True
+            elif session_obj.status == 'COMPLETED':
+                is_published = True
+
             if not is_published:
-                session_scores[session_obj.number] = {'locked': True, 'session_id': session_obj.id}
+                session_scores[session_obj.number] = {
+                    'locked': True, 
+                    'session_id': session_obj.id,
+                    'publish_at': session_obj.results_publish_at # Nou pase dat la bay template la
+                }
                 continue
 
             scores = Score.query.filter_by(artist_id=artist.id, session_id=session_obj.id).all()
@@ -38,7 +53,7 @@ def dashboard():
         
         ranking = []
         all_artists = Artist.query.filter_by(competition_status='ACTIVE').all()
-        published_sessions = [s for s in sessions if s.status == 'COMPLETED' or s.results_published]
+        published_sessions = [s for s in sessions if s.results_published or (s.results_publish_at and now >= s.results_publish_at) or (s.status == 'COMPLETED' and not s.results_publish_at)]
         
         for other_artist in all_artists:
             total_points = 0
@@ -80,7 +95,10 @@ def scores_detail(session_id):
         artist = user.artist_profile
         session_obj = CompetitionSession.query.get_or_404(session_id)
         
-        is_published = (session_obj.status == 'COMPLETED') or session_obj.results_published
+        # Verifye si l pibliye
+        now = datetime.utcnow()
+        is_published = session_obj.results_published or (session_obj.results_publish_at and now >= session_obj.results_publish_at) or (session_obj.status == 'COMPLETED' and not session_obj.results_publish_at)
+        
         if not is_published:
             flash("Les résultats de cette soirée ne sont pas encore publiés.", "warning")
             return redirect(url_for('artist.dashboard'))
@@ -126,9 +144,10 @@ def analytics():
     try:
         user = User.query.get(session['user_id'])
         artist = user.artist_profile
+        now = datetime.utcnow()
         
         sessions = CompetitionSession.query.order_by(CompetitionSession.number).all()
-        published_sessions = [s for s in sessions if s.status == 'COMPLETED' or s.results_published]
+        published_sessions = [s for s in sessions if s.results_published or (s.results_publish_at and now >= s.results_publish_at) or (s.status == 'COMPLETED' and not s.results_publish_at)]
         
         analytics_data = []
         
@@ -184,9 +203,10 @@ def ranking():
         user = User.query.get(session['user_id'])
         artist = user.artist_profile
         session_id = request.args.get('session_id', type=int)
+        now = datetime.utcnow()
         
         sessions = CompetitionSession.query.order_by(CompetitionSession.number).all()
-        published_sessions = [s for s in sessions if s.status == 'COMPLETED' or s.results_published]
+        published_sessions = [s for s in sessions if s.results_published or (s.results_publish_at and now >= s.results_publish_at) or (s.status == 'COMPLETED' and not s.results_publish_at)]
         
         sessions_to_calc = [s for s in published_sessions if s.id == session_id] if session_id else published_sessions
         

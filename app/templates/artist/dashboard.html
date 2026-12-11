@@ -126,18 +126,24 @@
                         <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
                             {% for session_number, data in session_scores.items() %}
                             <div class="result-card text-center">
-                                <div class="result-label">Dimanche {{ session_number }}</div>
+                                <div class="result-label mb-2">Dimanche {{ session_number }}</div>
                                 {% if data.locked %}
-                                    <div class="text-gray-500 text-sm mt-1"><i class="fas fa-lock text-yellow-500"></i> - / 100</div>
-                                    <span class="text-xs text-yellow-400 block mt-1">En attente</span>
-                                {% elif data.complete %}
+                                    <div class="text-gray-500 text-sm mt-1 mb-2"><i class="fas fa-lock text-yellow-500"></i> - / 100</div>
+                                    
+                                    <!-- ✅ KONT A REBOURS LA PARÈT LA -->
+                                    {% if data.publish_at %}
+                                        <div class="mt-2 text-xs text-blue-400 font-bold countdown-timer" data-date="{{ data.publish_at.isoformat() }}Z">
+                                            <i class="fas fa-clock"></i> Calcul...
+                                        </div>
+                                    {% else %}
+                                        <span class="text-xs text-yellow-400 block mt-1">En attente</span>
+                                    {% endif %}
+
+                                {% else %}
                                     <div class="result-total mb-2">{{ data.total }}/{{ data.max_score }}</div>
                                     <a href="{{ url_for('artist.scores_detail', session_id=data.session_id) }}" class="w-full py-2.5 mt-2 bg-[#D9B26F] text-[#0B1120] font-bold rounded-lg text-sm flex items-center justify-center gap-1 hover:bg-yellow-500 hover:scale-105 transition-all shadow-md">
                                         Détails <i class="fas fa-arrow-right ml-1"></i>
                                     </a>
-                                {% else %}
-                                    <div class="text-gray-500 text-sm mt-1">- / {{ data.max_score }}</div>
-                                    <span class="text-xs text-yellow-400 block mt-1">En attente</span>
                                 {% endif %}
                             </div>
                             {% endfor %}
@@ -235,4 +241,35 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const timers = document.querySelectorAll('.countdown-timer');
+    
+    timers.forEach(timer => {
+        const targetDate = new Date(timer.dataset.date).getTime();
+        
+        const updateTimer = setInterval(function() {
+            const now = new Date().getTime();
+            const distance = targetDate - now;
+            
+            if (distance < 0) {
+                clearInterval(updateTimer);
+                timer.innerHTML = "Disponible !";
+                setTimeout(() => location.reload(), 2000);
+                return;
+            }
+            
+            // Kalkil Senp: H, M, S
+            const totalHours = Math.floor(distance / (1000 * 60 * 60));
+            const m = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((distance % (1000 * 60)) / 1000);
+            
+            timer.innerHTML = '<i class="fas fa-clock"></i> ' + totalHours + "h " + m + "m " + s + "s";
+        }, 1000);
+    });
+});
+</script>
 {% endblock %}
