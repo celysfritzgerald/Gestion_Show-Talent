@@ -10,15 +10,17 @@
             <a href="{{ url_for('artist.dashboard') }}" class="text-gray-400 hover:text-white transition"><i class="fas fa-times text-xl"></i></a>
         </div>
 
-        {% if not session.results_published and session.results_publish_at %}
+        <!-- ✅ KORIKSYON: Nou sèvi ak "is_published" olye de "session.results_published" -->
+        {% if not is_published and session.results_publish_at %}
             <div class="bg-blue-500/10 border border-blue-500/30 p-6 rounded-xl text-center mb-6">
                 <h3 class="text-white font-bold text-lg"><i class="fas fa-clock text-blue-400"></i> Résultats en attente</h3>
                 <p class="text-gray-300 text-sm mt-2">Les notes seront disponibles dans :</p>
                 <div class="text-3xl font-mono text-blue-400 mt-3" id="countdown-timer" data-date="{{ session.results_publish_at.isoformat() }}Z">Calcul...</div>
             </div>
-        {% elif not session.results_published %}
-             <div class="bg-yellow-500/10 p-4 rounded-xl text-center mb-6 text-yellow-400">En attente de publication.</div>
+        {% elif not is_published %}
+             <div class="bg-yellow-500/10 p-4 rounded-xl text-center mb-6 text-yellow-400">En attente de publication par l'administrateur.</div>
         {% else %}
+            <!-- KÒD NÒT OU YO -->
             <div class="bg-white/5 border border-white/10 rounded-xl overflow-hidden mb-6">
                 <table class="w-full text-left text-sm text-gray-300">
                     <thead class="bg-white/5 text-xs uppercase text-gray-400">
@@ -36,6 +38,7 @@
                 </div>
             </div>
 
+            <!-- SEKSYON POU LÒT ATIS YO -->
             <div class="mt-8 bg-white/5 p-5 rounded-xl border border-white/10">
                 <h3 class="text-white font-bold mb-3"><i class="fas fa-users text-blue-400"></i> Comparer avec d'autres artistes</h3>
                 
@@ -57,26 +60,30 @@
     </div>
 </div>
 
-{% if not session.results_published and session.results_publish_at %}
+{% if not is_published and session.results_publish_at %}
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const timerElement = document.getElementById('countdown-timer');
         if (!timerElement) return;
         const targetDate = new Date(timerElement.dataset.date).getTime();
+        
         const x = setInterval(function() {
             const now = new Date().getTime();
             const distance = targetDate - now;
+            
             if (distance < 0) {
                 clearInterval(x);
                 timerElement.innerHTML = "Disponible !";
                 setTimeout(() => location.reload(), 2000);
                 return;
             }
-            const d = Math.floor(distance / (1000 * 60 * 60 * 24));
-            const h = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            
+            // ✅ KORIKSYON: Nou retire jou yo, nou kalkile tout èdtan yo ansanm
+            const totalHours = Math.floor(distance / (1000 * 60 * 60));
             const m = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
             const s = Math.floor((distance % (1000 * 60)) / 1000);
-            timerElement.innerHTML = d + "j " + h + "h " + m + "m " + s + "s";
+            
+            timerElement.innerHTML = totalHours + "h " + m + "m " + s + "s";
         }, 1000);
     });
 </script>

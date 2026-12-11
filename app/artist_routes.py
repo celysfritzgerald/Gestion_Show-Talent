@@ -17,7 +17,7 @@ def dashboard():
         session_scores = {}
         
         for session_obj in sessions:
-            # Verification : soit termine, soit publie par l'admin
+            # Verifikasyon : soit COMPLETED, soit results_published
             is_published = (session_obj.status == 'COMPLETED') or session_obj.results_published
             
             if not is_published:
@@ -33,7 +33,6 @@ def dashboard():
                     'session_id': session_obj.id
                 }
         
-        # On prend les commentaires si le statut est COMPLETED ou si c'est publie
         comments = Comment.query.join(CompetitionSession).filter(
             Comment.artist_id == artist.id, 
             db.or_(CompetitionSession.status == 'COMPLETED', CompetitionSession.results_published == True)
@@ -42,14 +41,14 @@ def dashboard():
         ranking = []
         all_artists = Artist.query.filter_by(competition_status='ACTIVE').all()
         
-        # Seulement les sessions terminees ou publiees pour le classement
         published_sessions = [s for s in sessions if s.status == 'COMPLETED' or s.results_published]
         
         for other_artist in all_artists:
             total_points = 0
             for session_obj in published_sessions:
                 scores = Score.query.filter_by(artist_id=other_artist.id, session_id=session_obj.id).all()
-                if scores and len(scores) == 10:
+                # ✅ KORIKSYON: Nou retire "and len(scores) == 10" pou moun pa disparèt nan klasman an
+                if scores: 
                     total_points += sum(s.score for s in scores)
             if total_points > 0:
                 ranking.append({'artist': other_artist, 'total': round(total_points, 1)})
@@ -59,7 +58,6 @@ def dashboard():
                 
         criteria = Criterion.query.order_by(Criterion.id).all()
         
-        # Verification de la visibilité pour le bouton "Voir les notes"
         has_visibility = False
         if published_sessions:
             last_session = published_sessions[-1]
@@ -88,7 +86,6 @@ def scores_detail(session_id):
         artist = user.artist_profile
         session_obj = CompetitionSession.query.get_or_404(session_id)
         
-        # Verification : soit termine, soit publie
         is_published = (session_obj.status == 'COMPLETED') or session_obj.results_published
         
         if not is_published:
@@ -104,7 +101,8 @@ def scores_detail(session_id):
         ).all()
         allowed_artists = [v.target for v in allowed_visibilities]
         
-        return render_template('artist/scores_detail.html', artist=artist, session=session_obj, scores=scores, total=round(total, 1), max_score=100, complete=len(scores) == 10, comments=comments, allowed_artists=allowed_artists)
+        # ✅ KORIKSYON: Nou pase "is_published" bay template la
+        return render_template('artist/scores_detail.html', artist=artist, session=session_obj, scores=scores, total=round(total, 1), max_score=100, complete=len(scores) == 10, comments=comments, allowed_artists=allowed_artists, is_published=is_published)
                              
     except Exception as e:
         current_app.logger.error(f"Erreur detail notes: {e}")
@@ -166,8 +164,6 @@ def ranking():
         session_id = request.args.get('session_id', type=int)
         
         sessions = CompetitionSession.query.order_by(CompetitionSession.number).all()
-        
-        # Filtrer les sessions terminees ou publiees
         published_sessions = [s for s in sessions if s.status == 'COMPLETED' or s.results_published]
         
         sessions_to_calc = [s for s in published_sessions if s.id == session_id] if session_id else published_sessions
@@ -179,7 +175,8 @@ def ranking():
             total_points = 0
             for session_obj in sessions_to_calc:
                 scores = Score.query.filter_by(artist_id=other_artist.id, session_id=session_obj.id).all()
-                if scores and len(scores) == 10:
+                # ✅ KORIKSYON: Nou retire "and len(scores) == 10"
+                if scores:
                     total_points += sum(s.score for s in scores)
             if total_points > 0:
                 ranking.append({'artist': other_artist, 'total': round(total_points, 1)})
