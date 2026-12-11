@@ -2469,31 +2469,22 @@ def correct_scores():
 # ============================================================
 # GESTION DES DIMANCHES (AK KONT A REBOURS AK PDF)
 # ============================================================
-@admin_bp.route('/sundays/<int:session_id>/set-countdown', methods=['POST'])
-@admin_required
-def set_countdown(session_id):
-    session_obj = CompetitionSession.query.get_or_404(session_id)
-    date_str = request.form.get('publish_date')
-    
-    if date_str:
-        try:
-            session_obj.results_publish_at = datetime.strptime(date_str, '%Y-%m-%dT%H:%M')
-            session_obj.results_published = False
-            db.session.commit()
-            flash(f"Kont à rebours lanse pou Dimanch {session_obj.number}!", "success")
-        except ValueError:
-            flash("Fòma dat la pa bon.", "danger")
-            
-    return redirect(url_for('admin.sundays'))
 
 
 @admin_bp.route('/sundays/<int:session_id>/report')
 @admin_required
 def sunday_report(session_id):
     try:
-        from xhtml2pdf import pisa
-        import io
+        import importlib
+        import io   
         from flask import make_response
+
+        try:
+            pisa = importlib.import_module('xhtml2pdf').pisa
+        except ModuleNotFoundError:
+            current_app.logger.exception("xhtml2pdf is not installed")
+            flash("La génération du PDF nécessite le paquet xhtml2pdf.", "danger")
+            return redirect(url_for('admin.sundays'))
 
         session_obj = CompetitionSession.query.get_or_404(session_id)
         
