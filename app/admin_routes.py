@@ -2538,20 +2538,24 @@ def sunday_report(session_id):
 # ============================================================
 # KONTWÒL VIZIBILITE (MATRIX)
 # ============================================================
+# Nan app/admin_routes.py
+
 @admin_bp.route('/visibility', methods=['GET', 'POST'])
 @admin_required
 def visibility_control():
     sessions = CompetitionSession.query.all()
     artists = Artist.query.order_by(Artist.code).all()
     
-    # Si w ap anrejistre
     if request.method == 'POST':
         viewer_id = request.form.get('viewer_id')
         session_id = request.form.get('session_id')
         allowed_targets = request.form.getlist('target_ids[]')
         
         if viewer_id and session_id:
+            # Efase ansyen pèmisyon viewer sa a nan sesyon sa a
             ScoreVisibility.query.filter_by(viewer_artist_id=viewer_id, session_id=session_id).delete()
+            
+            # Ajoute nouvo pèmisyon yo
             for target_id in allowed_targets:
                 vis = ScoreVisibility(
                     viewer_artist_id=viewer_id,
@@ -2560,9 +2564,26 @@ def visibility_control():
                 )
                 db.session.add(vis)
             db.session.commit()
-            flash("Kontwòl vizibilite mete ajou!", "success")
+            flash("Kontwòl vizibilite mete ajou ak siksè!", "success")
             return redirect(url_for('admin.visibility_control'))
             
-    return render_template('admin/visibility.html', sessions=sessions, artists=artists)
+    # ✅ Rekipere tout aksè ki deja bay yo pou n ka afiche yo
+    active_visibilities = ScoreVisibility.query.order_by(ScoreVisibility.id.desc()).all()
+            
+    return render_template('admin/visibility.html', sessions=sessions, artists=artists, active_visibilities=active_visibilities)
 
-# ... (Rete nan fichye a: sponsors, moments, admin_evaluate, messages, lyrics, finance, polls, votes, scores, ranking, observers...) 
+
+# ✅ NOUVO WOUT POU EFASE YON AKSÈ
+@admin_bp.route('/visibility/<int:vis_id>/delete', methods=['POST'])
+@admin_required
+def delete_visibility(vis_id):
+    try:
+        vis = ScoreVisibility.query.get_or_404(vis_id)
+        db.session.delete(vis)
+        db.session.commit()
+        flash("Aksè a efase nèt.", "success")
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"Erreur suppression visibilité: {str(e)}")
+        flash("Erreur pandan w ap efase aksè a.", "danger")
+    return redirect(url_for('admin.visibility_control'))

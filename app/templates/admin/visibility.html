@@ -1,47 +1,120 @@
 {% extends "admin/base_admin.html" %}
+
 {% block title %}Contrôle de Visibilité{% endblock %}
+
 {% block content %}
-<div class="p-8">
-    <h1 class="text-2xl font-bold text-white mb-6">Contrôle de Visibilité (Matrix)</h1>
-    
-    <form method="POST" class="bg-white/5 p-6 rounded-xl border border-white/10 max-w-xl">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="p-6 sm:p-8" style="background: #0B1120; min-height: 100vh;">
+    <div class="max-w-4xl mx-auto">
         
-        <div class="mb-4">
-            <label class="block text-sm text-gray-400 mb-2">1. L'artiste qui regarde :</label>
-            <select name="viewer_id" required class="w-full bg-black/50 border border-white/10 rounded-lg p-3 text-white">
-                <option value="">-- Choisir --</option>
-                {% for a in artists %}
-                <option value="{{ a.id }}">{{ a.code }} - {{ a.user.full_name() }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        
-        <div class="mb-4">
-            <label class="block text-sm text-gray-400 mb-2">2. Pour le Dimanche :</label>
-            <select name="session_id" required class="w-full bg-black/50 border border-white/10 rounded-lg p-3 text-white">
-                <option value="">-- Choisir --</option>
-                {% for s in sessions %}
-                <option value="{{ s.id }}">Dimanche {{ s.number }}</option>
-                {% endfor %}
-            </select>
+        <div class="mb-8">
+            <h1 class="text-2xl font-bold text-white flex items-center gap-3">
+                <i class="fas fa-eye text-yellow-400"></i> Contrôle de Visibilité
+            </h1>
+            <p class="text-gray-400 mt-2 text-sm">
+                Gérez les autorisations d'accès aux notes des autres artistes.
+            </p>
         </div>
 
-        <div class="mb-6">
-            <label class="block text-sm text-gray-400 mb-2">3. Il peut voir les notes de :</label>
-            <div class="max-h-60 overflow-y-auto bg-black/30 p-3 rounded-lg border border-white/5 space-y-2">
-                {% for a in artists %}
-                <label class="flex items-center gap-2 text-white">
-                    <input type="checkbox" name="target_ids[]" value="{{ a.id }}" class="rounded bg-black/50 border-white/20 text-blue-500">
-                    {{ a.code }} - {{ a.user.full_name() }}
-                </label>
-                {% endfor %}
+        <!-- PATI 1: FOM POU BAY AKSÈ -->
+        <div class="bg-white/5 border border-white/10 rounded-2xl p-6 mb-8">
+            <h2 class="text-lg font-bold text-white mb-4"><i class="fas fa-plus-circle text-green-400 mr-2"></i>Accorder un accès</h2>
+            <form method="POST" action="{{ url_for('admin.visibility_control') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-2 font-medium">L'artiste qui regarde :</label>
+                        <select name="viewer_id" required class="w-full bg-[#1e293b] border border-white/10 rounded-xl p-3 text-white outline-none focus:border-yellow-400">
+                            <option value="">-- Choisir --</option>
+                            {% for a in artists %}
+                            <option value="{{ a.id }}">{{ a.code }} - {{ a.user.full_name() }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm text-gray-400 mb-2 font-medium">Pour le Dimanche :</label>
+                        <select name="session_id" required class="w-full bg-[#1e293b] border border-white/10 rounded-xl p-3 text-white outline-none focus:border-yellow-400">
+                            <option value="">-- Choisir --</option>
+                            {% for s in sessions %}
+                            <option value="{{ s.id }}">Dimanche {{ s.number }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-sm text-gray-400 mb-2 font-medium">Il peut voir les notes de :</label>
+                    <div class="max-h-48 overflow-y-auto bg-black/30 p-4 rounded-xl border border-white/5 space-y-2">
+                        {% for a in artists %}
+                        <label class="flex items-center gap-3 text-white cursor-pointer hover:bg-white/5 p-1 rounded transition">
+                            <input type="checkbox" name="target_ids[]" value="{{ a.id }}" class="w-4 h-4 rounded bg-black/50 border-white/20 text-yellow-500 focus:ring-yellow-500">
+                            <span class="font-mono text-xs text-yellow-400 bg-yellow-400/10 px-2 py-0.5 rounded">{{ a.code }}</span>
+                            <span class="text-sm">{{ a.user.full_name() }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-gradient-to-r from-green-600 to-green-500 hover:from-green-500 hover:to-green-400 text-white font-bold py-3 rounded-xl transition shadow-lg">
+                    <i class="fas fa-check mr-2"></i> Accorder l'accès
+                </button>
+            </form>
+        </div>
+
+        <!-- PATI 2: LIS AKSÈ AKTIF (AK BOUTON EFASE) -->
+        <div class="bg-white/5 border border-white/10 rounded-2xl p-6">
+            <h2 class="text-lg font-bold text-white mb-4"><i class="fas fa-list text-blue-400 mr-2"></i>Accès Actifs</h2>
+            
+            {% if active_visibilities %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-gray-300">
+                    <thead class="bg-white/5 text-xs uppercase text-gray-400">
+                        <tr>
+                            <th class="px-4 py-3">L'artiste (Qui regarde)</th>
+                            <th class="px-4 py-3 text-center">Peut voir</th>
+                            <th class="px-4 py-3">Cible (Notes de)</th>
+                            <th class="px-4 py-3">Dimanche</th>
+                            <th class="px-4 py-3 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/5">
+                        {% for vis in active_visibilities %}
+                        <tr class="hover:bg-white/[0.02] transition">
+                            <td class="px-4 py-3 font-bold text-white">
+                                {{ vis.viewer.user.full_name() }} <span class="text-xs text-gray-500">({{ vis.viewer.code }})</span>
+                            </td>
+                            <td class="px-4 py-3 text-center text-gray-500">
+                                <i class="fas fa-arrow-right"></i>
+                            </td>
+                            <td class="px-4 py-3 text-blue-400">
+                                {{ vis.target.user.full_name() }} <span class="text-xs text-gray-500">({{ vis.target.code }})</span>
+                            </td>
+                            <td class="px-4 py-3 text-gray-400">
+                                Dimanche {{ vis.session.number }}
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <!-- ✅ BOUTON POU EFASE AKSÈ A -->
+                                <form action="{{ url_for('admin.delete_visibility', vis_id=vis.id) }}" method="POST" class="inline" onsubmit="return confirm('Voulez-vous vraiment révoquer cet accès ?')">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="bg-red-500/20 text-red-400 hover:bg-red-500/40 px-3 py-1.5 rounded-lg text-xs font-bold transition inline-flex items-center gap-1">
+                                        <i class="fas fa-trash"></i> Révoquer
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
+            {% else %}
+            <div class="text-center py-8 bg-black/20 rounded-xl border border-white/5">
+                <i class="fas fa-lock text-3xl text-gray-600 mb-3"></i>
+                <p class="text-gray-400">Aucun accès spécial n'est accordé pour le moment.</p>
+            </div>
+            {% endif %}
         </div>
 
-        <button type="submit" class="w-full bg-blue-500 hover:bg-blue-400 text-white font-bold py-3 rounded-xl transition">
-            Enregistrer
-        </button>
-    </form>
+    </div>
 </div>
 {% endblock %}
