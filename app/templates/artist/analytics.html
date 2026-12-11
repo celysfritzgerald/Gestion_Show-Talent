@@ -4,42 +4,15 @@
 
 {% block extra_css %}
 <style>
-    .analytics-card {
-        background: rgba(255, 255, 255, 0.02);
-        border: 1px solid rgba(255, 255, 255, 0.05);
-        border-radius: 16px;
-        padding: 24px;
-        margin-bottom: 24px;
-    }
-    .progress-bar-container {
-        height: 8px;
-        background: rgba(255, 255, 255, 0.1);
-        border-radius: 9999px;
-        overflow: hidden;
-        position: relative;
-    }
-    .progress-bar-fill {
-        height: 100%;
-        border-radius: 9999px;
-        transition: width 0.5s ease;
-    }
-    .progress-bar-avg {
-        position: absolute;
-        top: 0; bottom: 0; width: 2px; background: #fff; z-index: 10;
-    }
+    .analytics-card { background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 16px; padding: 24px; margin-bottom: 24px; }
+    .progress-bar-container { height: 8px; background: rgba(255, 255, 255, 0.1); border-radius: 9999px; overflow: hidden; position: relative; }
+    .progress-bar-fill { height: 100%; border-radius: 9999px; transition: width 0.5s ease; }
+    .progress-bar-avg { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; z-index: 10; }
     .delta-up { color: #4ade80; background: rgba(74, 222, 128, 0.1); padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
     .delta-down { color: #f87171; background: rgba(248, 113, 113, 0.1); padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
     .delta-neutral { color: #94a3b8; background: rgba(148, 163, 184, 0.1); padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
-
-    /* Animation pour le badge de félicitations */
-    @keyframes popIn {
-        0% { transform: scale(0.5); opacity: 0; }
-        80% { transform: scale(1.1); }
-        100% { transform: scale(1); opacity: 1; }
-    }
-    .badge-congrats {
-        animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-    }
+    @keyframes popIn { 0% { transform: scale(0.5); opacity: 0; } 80% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
+    .badge-congrats { animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
 </style>
 {% endblock %}
 
@@ -60,12 +33,9 @@
         {% if analytics_data %}
             {% for data in analytics_data %}
             <div class="analytics-card">
-                <!-- Header sware a -->
                 <div class="flex items-center justify-between border-b border-white/10 pb-4 mb-6">
                     <div class="flex items-center gap-3">
-                        <div class="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 font-bold text-xl">
-                            D{{ data.session.number }}
-                        </div>
+                        <div class="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 font-bold text-xl">D{{ data.session.number }}</div>
                         <div>
                             <h2 class="text-lg font-bold text-white">Dimanche {{ data.session.number }}</h2>
                             <p class="text-xs text-gray-400">{{ data.session.date.strftime('%d/%m/%Y') }}</p>
@@ -77,14 +47,11 @@
                     </div>
                 </div>
 
-                <!-- Detay pa kritè -->
                 <div class="space-y-6">
                     {% for crit in data.criteria_data %}
-                    <!-- ✅ Nou ajoute data-score pou JS la ka li l -->
                     <div class="criterion-block" data-score="{{ crit.score }}" data-name="{{ crit.name }}">
                         <div class="flex justify-between items-end mb-1">
                             <div class="text-sm font-medium text-white">{{ crit.name }}</div>
-                            
                             <div class="flex items-center gap-2">
                                 {% if crit.delta > 0 %}
                                     <span class="delta-up"><i class="fas fa-arrow-up"></i> +{{ crit.delta }}</span>
@@ -93,45 +60,34 @@
                                 {% else %}
                                     <span class="delta-neutral"><i class="fas fa-minus"></i> 0</span>
                                 {% endif %}
-                                
-                                <!-- ✅ Nou mete yon klas pou JS la ka mete badj felisitasyon an akote l -->
                                 <div class="flex items-center gap-2">
                                     <div class="text-sm font-bold text-white w-12 text-right score-display">{{ crit.score }}/10</div>
                                 </div>
                             </div>
                         </div>
                         
-                        <!-- Ba pwogresyon an -->
                         <div class="progress-bar-container mt-1 relative group">
                             <div class="progress-bar-fill" style="width: {{ crit.score * 10 }}%; background: {% if crit.score < 8 %}#f87171{% else %}#3b82f6{% endif %};"></div>
-                            
-                            {% if crit.global_avg %}
-                            <div class="progress-bar-avg" style="left: {{ crit.global_avg * 10 }}%;" title="Moyenne générale : {{ crit.global_avg }}"></div>
-                            {% endif %}
+                            {% if crit.global_avg %}<div class="progress-bar-avg" style="left: {{ crit.global_avg * 10 }}%;" title="Moyenne générale : {{ crit.global_avg }}"></div>{% endif %}
                         </div>
                         
                         <div class="flex justify-between text-[10px] text-gray-500 mt-1">
                             <span>Votre note</span>
-                            {% if crit.global_avg %}
-                            <span>Moyenne générale : {{ crit.global_avg }}/10</span>
-                            {% endif %}
+                            {% if crit.global_avg %}<span>Moyenne générale : {{ crit.global_avg }}/10</span>{% endif %}
                         </div>
 
-                        <!-- KÒMANTÈ JIRI YO (SI NÒT < 8) -->
                         {% if crit.score < 8 and crit.comments %}
                             <div class="mt-3 space-y-2">
                                 {% for comment in crit.comments %}
                                 <div class="bg-red-500/10 border-l-2 border-red-500 p-2.5 rounded-r-lg text-xs text-red-300">
-                                    <span class="italic"><i class="fas fa-comment-dots text-red-400 mr-1"></i> "{{ comment.comment }}"</span>
+                                    <span class="italic"><i class="fas fa-comment-dots text-red-400 mr-1"></i> "{{ comment }}"</span>
                                 </div>
                                 {% endfor %}
                             </div>
                         {% endif %}
-
                     </div>
                     {% endfor %}
                 </div>
-
             </div>
             {% endfor %}
         {% else %}
@@ -154,69 +110,25 @@ document.addEventListener('DOMContentLoaded', function() {
 
     criteriaBlocks.forEach(block => {
         const score = parseFloat(block.getAttribute('data-score'));
-        const critName = block.getAttribute('data-name');
         const scoreContainer = block.querySelector('.score-display').parentElement;
 
-        // Si nòt la pi gran oswa egal a 8
         if (score >= 8) {
             excellentScoresCount++;
-
-            // Kreye yon bèl badj "Félicitations"
             const badge = document.createElement('span');
             badge.className = 'badge-congrats ml-2 text-[10px] bg-green-500/20 text-green-400 border border-green-500/30 px-2 py-0.5 rounded-md font-bold flex items-center gap-1';
             badge.innerHTML = '<i class="fas fa-star text-[9px]"></i> Excellent';
-            
-            // Mete l akote nòt la
             scoreContainer.appendChild(badge);
         }
     });
 
-    // Si gen omwen yon nòt ki byen, fè yon bèl toast parèt
     if (excellentScoresCount > 0) {
-        // Kreye eleman toast la
         const toast = document.createElement('div');
-        toast.style.cssText = `
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            background: linear-gradient(135deg, rgba(22, 163, 74, 0.95), rgba(21, 128, 61, 0.95));
-            border: 1px solid rgba(74, 222, 128, 0.3);
-            color: white;
-            padding: 16px 24px;
-            border-radius: 16px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            z-index: 9999;
-            transform: translateY(100px);
-            opacity: 0;
-            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            pointer-events: none;
-        `;
-        
-        toast.innerHTML = `
-            <div style="background: rgba(255,255,255,0.2); width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                <i class="fas fa-trophy" style="font-size: 1.2rem; color: #fcd34d;"></i>
-            </div>
-            <div>
-                <div style="font-weight: 800; font-size: 1rem; margin-bottom: 2px;">Félicitations !</div>
-                <div style="font-size: 0.8rem; color: #dcfce7;">Vous avez excellé sur ${excellentScoresCount} critère(s). Continuez comme ça !</div>
-            </div>
-        `;
-
+        toast.style.cssText = 'position:fixed;bottom:30px;right:30px;background:linear-gradient(135deg,rgba(22,163,74,0.95),rgba(21,128,61,0.95));border:1px solid rgba(74,222,128,0.3);color:white;padding:16px 24px;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,0.5);display:flex;align-items:center;gap:16px;z-index:9999;transform:translateY(100px);opacity:0;transition:all 0.5s cubic-bezier(0.175,0.885,0.32,1.275);pointer-events:none;';
+        toast.innerHTML = '<div style="background:rgba(255,255,255,0.2);width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fas fa-trophy" style="font-size:1.2rem;color:#fcd34d;"></i></div><div><div style="font-weight:800;font-size:1rem;margin-bottom:2px;">Félicitations !</div><div style="font-size:0.8rem;color:#dcfce7;">Vous avez excellé sur '+excellentScoresCount+' critère(s). Continuez comme ça !</div></div>';
         document.body.appendChild(toast);
-
-        // Fè l parèt apre yon ti tan
+        setTimeout(() => { toast.style.transform = 'translateY(0)'; toast.style.opacity = '1'; }, 500);
         setTimeout(() => {
-            toast.style.transform = 'translateY(0)';
-            toast.style.opacity = '1';
-        }, 500);
-
-        // Fè l disparèt apre 6 segond
-        setTimeout(() => {
-            toast.style.transform = 'translateY(100px)';
-            toast.style.opacity = '0';
+            toast.style.transform = 'translateY(100px)'; toast.style.opacity = '0';
             setTimeout(() => toast.remove(), 500);
         }, 6000);
     }

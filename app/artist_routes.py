@@ -17,9 +17,7 @@ def dashboard():
         session_scores = {}
         
         for session_obj in sessions:
-            # Verifikasyon : soit COMPLETED, soit results_published
             is_published = (session_obj.status == 'COMPLETED') or session_obj.results_published
-            
             if not is_published:
                 session_scores[session_obj.number] = {'locked': True, 'session_id': session_obj.id}
                 continue
@@ -40,22 +38,18 @@ def dashboard():
         
         ranking = []
         all_artists = Artist.query.filter_by(competition_status='ACTIVE').all()
-        
         published_sessions = [s for s in sessions if s.status == 'COMPLETED' or s.results_published]
         
         for other_artist in all_artists:
             total_points = 0
             for session_obj in published_sessions:
                 scores = Score.query.filter_by(artist_id=other_artist.id, session_id=session_obj.id).all()
-                # Correction: retrait du len(scores) == 10 pour inclure tout le monde
                 if scores: 
                     total_points += sum(s.score for s in scores)
             if total_points > 0:
                 ranking.append({'artist': other_artist, 'total': round(total_points, 1)})
         
         ranking.sort(key=lambda x: x['total'], reverse=True)
-        
-        # Ajout du rang
         for i, item in enumerate(ranking):
             item['rank'] = i + 1
             
@@ -70,12 +64,7 @@ def dashboard():
             if perm:
                 has_visibility = True
         
-        return render_template('artist/dashboard.html', 
-                               artist=artist, sessions=sessions, 
-                               session_scores=session_scores, comments=comments, 
-                               ranking=ranking, criteria=criteria, 
-                               artist_rank=artist_rank, 
-                               has_visibility=has_visibility)
+        return render_template('artist/dashboard.html', artist=artist, sessions=sessions, session_scores=session_scores, comments=comments, ranking=ranking, criteria=criteria, artist_rank=artist_rank, has_visibility=has_visibility)
                              
     except Exception as e:
         current_app.logger.error(f"Erreur dashboard artiste: {e}")
@@ -92,7 +81,6 @@ def scores_detail(session_id):
         session_obj = CompetitionSession.query.get_or_404(session_id)
         
         is_published = (session_obj.status == 'COMPLETED') or session_obj.results_published
-        
         if not is_published:
             flash("Les résultats de cette soirée ne sont pas encore publiés.", "warning")
             return redirect(url_for('artist.dashboard'))
@@ -101,9 +89,7 @@ def scores_detail(session_id):
         total = sum(s.score for s in scores) if scores else 0
         comments = Comment.query.filter_by(artist_id=artist.id, session_id=session_id).all()
         
-        allowed_visibilities = ScoreVisibility.query.filter_by(
-            viewer_artist_id=artist.id, session_id=session_id
-        ).all()
+        allowed_visibilities = ScoreVisibility.query.filter_by(viewer_artist_id=artist.id, session_id=session_id).all()
         allowed_artists = [v.target for v in allowed_visibilities]
         
         return render_template('artist/scores_detail.html', artist=artist, session=session_obj, scores=scores, total=round(total, 1), max_score=100, complete=len(scores) == 10, comments=comments, allowed_artists=allowed_artists, is_published=is_published)
@@ -120,10 +106,7 @@ def compare_scores(session_id, target_id):
     user = User.query.get(session['user_id'])
     artist = user.artist_profile
     
-    perm = ScoreVisibility.query.filter_by(
-        viewer_artist_id=artist.id, target_artist_id=target_id, session_id=session_id
-    ).first()
-    
+    perm = ScoreVisibility.query.filter_by(viewer_artist_id=artist.id, target_artist_id=target_id, session_id=session_id).first()
     if not perm:
         flash("Vous n'avez pas l'autorisation nécessaire pour voir les notes de cet artiste.", "danger")
         return redirect(url_for('artist.scores_detail', session_id=session_id))
@@ -151,36 +134,32 @@ def analytics():
         
         for i, sess in enumerate(published_sessions):
             scores = Score.query.filter_by(artist_id=artist.id, session_id=sess.id).join(Criterion).order_by(Criterion.id).all()
-            if not scores:
-                continue
+            if not scores: continue
                 
             criteria_data = []
             total_score = sum(s.score for s in scores)
             
-            # Rekipere tout kòmantè jiri pou sware sa a
             session_comments = Comment.query.filter_by(artist_id=artist.id, session_id=sess.id).all()
             
             for s in scores:
-                global_avg = db.session.query(func.avg(Score.score)).filter_by(
-                    session_id=sess.id, criterion_id=s.criterion_id
-                ).scalar()
+                global_avg = db.session.query(func.avg(Score.score)).filter_by(session_id=sess.id, criterion_id=s.criterion_id).scalar()
                 global_avg = round(float(global_avg), 1) if global_avg else 0
                 
                 delta = 0
                 if i > 0:
                     prev_sess = published_sessions[i-1]
-                    prev_score = Score.query.filter_by(
-                        artist_id=artist.id, session_id=prev_sess.id, criterion_id=s.criterion_id
-                    ).first()
+                    prev_score = Score.query.filter_by(artist_id=artist.id, session_id=prev_sess.id, criterion_id=s.criterion_id).first()
                     if prev_score:
                         delta = round(s.score - prev_score.score, 1)
+                
+                crit_comments = [c.comment for c in session_comments if c.criterion_id == s.criterion_id]
                 
                 criteria_data.append({
                     'name': s.criterion.name,
                     'score': s.score,
                     'global_avg': global_avg,
                     'delta': delta,
-                    'comments': session_comments 
+                    'comments': crit_comments
                 })
             
             analytics_data.append({
@@ -190,7 +169,6 @@ def analytics():
             })
             
         analytics_data.reverse()
-        
         return render_template('artist/analytics.html', artist=artist, analytics_data=analytics_data)
         
     except Exception as e:

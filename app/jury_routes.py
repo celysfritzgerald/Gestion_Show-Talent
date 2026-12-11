@@ -3,18 +3,13 @@ from datetime import datetime
 import math
 from app import db
 from app.services_ranking import (
-    compute_ranking,
-    get_sessions_for_ranking,
-    get_matrix_for_session,
-    invalidate_ranking_cache,
+    compute_ranking, get_sessions_for_ranking,
+    get_matrix_for_session, invalidate_ranking_cache,
 )
 from app.models import User, Artist, CompetitionSession, Assignment, Score, Comment, Criterion
 from app.permissions import (
-    jury_required,
-    can_evaluate_criterion,
-    get_jury_sessions,
-    get_jury_criteria_for_session,
-    rate_limit,
+    jury_required, can_evaluate_criterion,
+    get_jury_sessions, get_jury_criteria_for_session, rate_limit,
 )
 
 jury_bp = Blueprint('jury', __name__, url_prefix='/jury')
@@ -27,17 +22,11 @@ def dashboard():
         user_id = session['user_id']
         sessions = get_jury_sessions(user_id)
         criteria = Criterion.query.order_by(Criterion.id).all()
-        return render_template(
-            'jury/dashboard.html',
-            sessions=sessions,
-            criteria=criteria,
-            now=datetime.utcnow(),
-        )
+        return render_template('jury/dashboard.html', sessions=sessions, criteria=criteria, now=datetime.utcnow())
     except Exception as e:
         current_app.logger.error(f"Erreur dashboard jury: {str(e)}")
         flash('Erreur lors du chargement du dashboard.', 'danger')
         return redirect(url_for('auth.login'))
-
 
 @jury_bp.route('/evaluate/<int:session_id>')
 @jury_required
@@ -60,32 +49,20 @@ def evaluate(session_id):
         scores = {}
         for artist in artists:
             for criterion in criteria:
-                score = Score.query.filter_by(
-                    artist_id=artist.id,
-                    session_id=session_id,
-                    criterion_id=criterion.id,
-                    evaluator_id=user_id
-                ).first()
+                score = Score.query.filter_by(artist_id=artist.id, session_id=session_id, criterion_id=criterion.id, evaluator_id=user_id).first()
                 if score:
                     scores[f"{artist.id}_{criterion.id}"] = round(score.score, 1)
 
         comments = {}
         for artist in artists:
-            comment = Comment.query.filter_by(
-                jury_id=user_id,
-                artist_id=artist.id,
-                session_id=session_id
-            ).first()
-            if comment:
-                comments[str(artist.id)] = comment.comment
+            for criterion in criteria:
+                comment = Comment.query.filter_by(jury_id=user_id, artist_id=artist.id, session_id=session_id, criterion_id=criterion.id).first()
+                if comment:
+                    comments[f"{artist.id}_{criterion.id}"] = comment.comment
 
         return render_template('jury/evaluation.html',
-                             session=session_obj,
-                             criteria=criteria,
-                             artists=artists,
-                             scores=scores,
-                             comments=comments,
-                             now=datetime.utcnow())
+                             session=session_obj, criteria=criteria, artists=artists,
+                             scores=scores, comments=comments, now=datetime.utcnow())
 
     except Exception as e:
         current_app.logger.error(f"Erreur évaluation jury: {str(e)}")
@@ -100,9 +77,6 @@ def save_score():
     user_id = session['user_id']
     try:
         data = request.get_json(silent=True) or {}
-        if not data:
-            return jsonify({'error': 'Données JSON invalides'}), 400
-
         artist_id = data.get('artist_id')
         session_id = data.get('session_id')
         criterion_id = data.get('criterion_id')
@@ -124,41 +98,26 @@ def save_score():
         if not artist or artist.is_eliminated():
             return jsonify({'error': 'Artiste invalide ou éliminé'}), 404
 
-        if not CompetitionSession.query.get(session_id) or not Criterion.query.get(criterion_id):
-            return jsonify({'error': 'Session ou critère invalide'}), 404
-
         can_evaluate, message = can_evaluate_criterion(user_id, session_id, criterion_id, artist_id)
         if not can_evaluate:
             return jsonify({'error': message}), 403
 
-        # ✅ TÈS OBLIGATWA: Si nòt < 8, fòk gen kòmantè
         if score_value < 8:
             existing_comment = Comment.query.filter_by(
-                jury_id=user_id, 
-                artist_id=artist_id, 
-                session_id=session_id
+                jury_id=user_id, artist_id=artist_id, session_id=session_id, criterion_id=criterion_id
             ).first()
             
             if not existing_comment or len(existing_comment.comment.strip()) < 5:
-                return jsonify({
-                    'error': 'Action requise : Vous avez attribué une note inférieure à 8. Vous devez d\'abord écrire un conseil pour l\'artiste dans la case prévue avant de valider.'
-                }), 400
+                return jsonify({'error': 'Action requise : Note inférieure à 8. Veuillez écrire un conseil pour ce critère avant de valider.'}), 400
 
-        score = Score.query.filter_by(
-            artist_id=artist_id, session_id=session_id,
-            criterion_id=criterion_id, evaluator_id=user_id
-        ).first()
+        score = Score.query.filter_by(artist_id=artist_id, session_id=session_id, criterion_id=criterion_id, evaluator_id=user_id).first()
 
         if score:
             score.score = score_value
             score.updated_at = datetime.utcnow()
             message = 'Note mise à jour avec succès'
         else:
-            score = Score(
-                artist_id=artist_id, session_id=session_id,
-                criterion_id=criterion_id, evaluator_id=user_id,
-                score=score_value
-            )
+            score = Score(artist_id=artist_id, session_id=session_id, criterion_id=criterion_id, evaluator_id=user_id, score=score_value)
             db.session.add(score)
             message = 'Note ajoutée avec succès'
 
@@ -169,6 +128,43 @@ def save_score():
     except Exception as e:
         db.session.rollback()
         current_app.logger.error(f"Erreur sauvegarde note: {str(e)}")
+        return jsonify({'error': 'Erreur serveur'}), 500
+
+
+@jury_bp.route('/api/save-comment', methods=['POST'])
+@jury_required
+@rate_limit(limit_per_minute=60)
+def save_comment():
+    user_id = session['user_id']
+    try:
+        data = request.get_json(silent=True) or {}
+        artist_id = data.get('artist_id')
+        session_id = data.get('session_id')
+        criterion_id = data.get('criterion_id')
+        comment_text = data.get('comment')
+
+        if not all([artist_id, session_id, criterion_id, comment_text is not None]):
+            return jsonify({'error': 'Données invalides'}), 400
+
+        comment_text = str(comment_text).strip()
+        if len(comment_text) > 500:
+            return jsonify({'error': 'Le commentaire est trop long (max 500)'}), 400
+
+        comment = Comment.query.filter_by(jury_id=user_id, artist_id=artist_id, session_id=session_id, criterion_id=criterion_id).first()
+
+        if comment:
+            comment.comment = comment_text
+            comment.updated_at = datetime.utcnow()
+        else:
+            comment = Comment(jury_id=user_id, artist_id=artist_id, session_id=session_id, criterion_id=criterion_id, comment=comment_text)
+            db.session.add(comment)
+
+        db.session.commit()
+        return jsonify({'success': True})
+
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"Erreur sauvegarde commentaire: {str(e)}")
         return jsonify({'error': 'Erreur serveur'}), 500
 
 
@@ -190,10 +186,7 @@ def delete_score():
         if not can_evaluate:
             return jsonify({'error': message}), 403
 
-        score = Score.query.filter_by(
-            artist_id=artist_id, session_id=session_id,
-            criterion_id=criterion_id, evaluator_id=user_id
-        ).first()
+        score = Score.query.filter_by(artist_id=artist_id, session_id=session_id, criterion_id=criterion_id, evaluator_id=user_id).first()
 
         if not score:
             return jsonify({'error': 'Note non trouvée'}), 404
@@ -202,46 +195,6 @@ def delete_score():
         db.session.commit()
         invalidate_ranking_cache()
         return jsonify({'success': True, 'message': 'Note supprimée avec succès'})
-
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'error': 'Erreur serveur'}), 500
-
-
-@jury_bp.route('/api/save-comment', methods=['POST'])
-@jury_required
-@rate_limit(limit_per_minute=60)
-def save_comment():
-    user_id = session['user_id']
-    try:
-        data = request.get_json(silent=True) or {}
-        artist_id = data.get('artist_id')
-        session_id = data.get('session_id')
-        comment_text = data.get('comment')
-
-        if not all([artist_id, session_id, comment_text is not None]):
-            return jsonify({'error': 'Données invalides'}), 400
-
-        comment_text = str(comment_text).strip()
-        if not comment_text or len(comment_text) > 500:
-            return jsonify({'error': 'Le commentaire doit contenir entre 1 et 500 caractères'}), 400
-
-        comment = Comment.query.filter_by(
-            jury_id=user_id, artist_id=artist_id, session_id=session_id
-        ).first()
-
-        if comment:
-            comment.comment = comment_text
-            comment.updated_at = datetime.utcnow()
-        else:
-            comment = Comment(
-                jury_id=user_id, artist_id=artist_id,
-                session_id=session_id, comment=comment_text
-            )
-            db.session.add(comment)
-
-        db.session.commit()
-        return jsonify({'success': True})
 
     except Exception as e:
         db.session.rollback()

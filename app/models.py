@@ -180,15 +180,22 @@ class Sponsor(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
 
-class Moment(db.Model):
-    __tablename__ = "moments"
+class Comment(db.Model):
+    __tablename__ = "comments"
     id = db.Column(db.Integer, primary_key=True)
-    image = db.Column(db.String(255), nullable=False)
-    caption = db.Column(db.String(500))
-    session_id = db.Column(db.Integer, db.ForeignKey("competition_sessions.id", ondelete="SET NULL"), nullable=True)
+    jury_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    artist_id = db.Column(db.Integer, db.ForeignKey("artists.id", ondelete="CASCADE"), nullable=False)
+    session_id = db.Column(db.Integer, db.ForeignKey("competition_sessions.id", ondelete="CASCADE"), nullable=False)
+    
+    # ✅ NOUVO CHAN: Pou asosye kòmantè a ak yon kritè espesifik
+    criterion_id = db.Column(db.Integer, db.ForeignKey("criteria.id", ondelete="CASCADE"), nullable=True)
+    
+    comment = db.Column(db.String(500), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
-
+    
+    # ✅ NOUVO KONTREENT
+    __table_args__ = (db.UniqueConstraint("jury_id", "artist_id", "session_id", "criterion_id", name="unique_comment_per_criterion"),)
 
 class ContactMessage(db.Model):
     __tablename__ = "contact_messages"
