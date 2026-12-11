@@ -16,6 +16,12 @@ class User(db.Model):
     last_login = db.Column(db.DateTime)
     login_attempts = db.Column(db.Integer, nullable=False, default=0)
     locked_until = db.Column(db.DateTime)
+    
+    # Champs ajoutés pour les certificats et cartes
+    certificate_approved = db.Column(db.Boolean, default=False, nullable=False)
+    id_card_image = db.Column(db.String(255), nullable=True)
+    certificate_image = db.Column(db.String(255), nullable=True)
+    
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
@@ -82,7 +88,7 @@ class CompetitionSession(db.Model):
     date = db.Column(db.Date, nullable=False)
     status = db.Column(db.String(20), nullable=False, default="PENDING")
     
-    # ✅ NOUVO CHAN POU KONT A REBOURS AK PIBLIKASYON
+    # Champs ajoutés pour le compte à rebours et la publication
     results_publish_at = db.Column(db.DateTime, nullable=True) 
     results_published = db.Column(db.Boolean, default=False)
     
@@ -140,9 +146,6 @@ class Score(db.Model):
     )
 
 
-
-
-# ✅ NOUVO TAB POU KONTWÒL VIZIBILITE A
 class ScoreVisibility(db.Model):
     __tablename__ = 'score_visibilities'
     id = db.Column(db.Integer, primary_key=True)
@@ -154,7 +157,6 @@ class ScoreVisibility(db.Model):
         db.UniqueConstraint('viewer_artist_id', 'target_artist_id', 'session_id', name='unique_visibility'),
     )
     
-    # Relasyon pou fasilite rechèch
     viewer = db.relationship('Artist', foreign_keys=[viewer_artist_id])
     target = db.relationship('Artist', foreign_keys=[target_artist_id])
     session = db.relationship('CompetitionSession', foreign_keys=[session_id])
@@ -170,6 +172,16 @@ class Sponsor(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
 
+class Moment(db.Model):
+    __tablename__ = "moments"
+    id = db.Column(db.Integer, primary_key=True)
+    image = db.Column(db.String(255), nullable=False)
+    caption = db.Column(db.String(500))
+    session_id = db.Column(db.Integer, db.ForeignKey("competition_sessions.id", ondelete="SET NULL"), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
 class Comment(db.Model):
     __tablename__ = "comments"
     id = db.Column(db.Integer, primary_key=True)
@@ -177,15 +189,17 @@ class Comment(db.Model):
     artist_id = db.Column(db.Integer, db.ForeignKey("artists.id", ondelete="CASCADE"), nullable=False)
     session_id = db.Column(db.Integer, db.ForeignKey("competition_sessions.id", ondelete="CASCADE"), nullable=False)
     
-    # ✅ NOUVO CHAN: Pou asosye kòmantè a ak yon kritè espesifik
+    # Champ ajouté pour lier le commentaire à un critère spécifique
     criterion_id = db.Column(db.Integer, db.ForeignKey("criteria.id", ondelete="CASCADE"), nullable=True)
     
     comment = db.Column(db.String(500), nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
     
-    # ✅ NOUVO KONTREENT
-    __table_args__ = (db.UniqueConstraint("jury_id", "artist_id", "session_id", "criterion_id", name="unique_comment_per_criterion"),)
+    __table_args__ = (
+        db.UniqueConstraint("jury_id", "artist_id", "session_id", "criterion_id", name="unique_comment_per_criterion"),
+    )
+
 
 class ContactMessage(db.Model):
     __tablename__ = "contact_messages"
@@ -379,3 +393,16 @@ class VisitorLog(db.Model):
     browser = db.Column(db.String(50))
     os = db.Column(db.String(50))
     timestamp = db.Column(db.DateTime, default=datetime.utcnow, index=True)
+
+
+class ConnectionLog(db.Model):
+    __tablename__ = 'connection_logs'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    login_time = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    last_activity = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    logout_time = db.Column(db.DateTime, nullable=True)
+    ip_address = db.Column(db.String(45))
+    user_agent = db.Column(db.String(255))
+    
+    user = db.relationship('User', backref=db.backref('connection_logs', lazy='dynamic', cascade='all, delete-orphan'))
