@@ -1,52 +1,171 @@
 {% extends "base.html" %}
+
+{% block title %}Mes Analyses - Show Talent{% endblock %}
+
 {% block extra_css %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    .analytics-card {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 16px;
+        padding: 24px;
+        margin-bottom: 24px;
+    }
+    .progress-bar-container {
+        height: 8px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 9999px;
+        overflow: hidden;
+        position: relative;
+    }
+    .progress-bar-fill {
+        height: 100%;
+        border-radius: 9999px;
+        transition: width 0.5s ease;
+    }
+    .progress-bar-avg {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #fff;
+        z-index: 10;
+    }
+    .delta-up {
+        color: #4ade80;
+        background: rgba(74, 222, 128, 0.1);
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+    .delta-down {
+        color: #f87171;
+        background: rgba(248, 113, 113, 0.1);
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+    .delta-neutral {
+        color: #94a3b8;
+        background: rgba(148, 163, 184, 0.1);
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+</style>
 {% endblock %}
 
 {% block content %}
-<div class="p-8">
-    <h1 class="text-2xl font-bold text-white mb-6">Mes Analyses de Performance</h1>
-    
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- GRAFIK RADAR -->
-        <div class="bg-white/5 p-6 rounded-xl border border-white/10">
-            <h2 class="text-white mb-4">Mes Points Forts / Faibles</h2>
-            <canvas id="radarChart"></canvas>
-        </div>
+<div class="py-8 px-4" style="background: #0B1120; min-height: 100vh;">
+    <div class="max-w-4xl mx-auto">
         
-        <!-- KÒMANTÈ JIRI YO (Pou nòt < 8) -->
-        <div class="bg-white/5 p-6 rounded-xl border border-white/10">
-            <h2 class="text-white mb-4">Pourquoi ai-je perdu des points ?</h2>
-            {% for comment, score in bad_comments %}
-            <div class="p-3 bg-red-500/10 border-l-4 border-red-500 mb-2 rounded">
-                <p class="text-sm text-gray-300">"{{ comment.comment }}"</p>
-                <p class="text-xs text-red-400 mt-1">Note: {{ score.score }}/10</p>
+        <div class="flex items-center justify-between mb-8">
+            <div>
+                <h1 class="text-2xl font-bold text-white"><i class="fas fa-chart-line text-blue-400 mr-2"></i>Mes Analyses</h1>
+                <p class="text-gray-400 text-sm mt-1">Découvrez votre évolution dimanche par dimanche.</p>
             </div>
-            {% else %}
-            <p class="text-gray-500 text-sm">Excellente performance ! Aucun commentaire négatif.</p>
-            {% endfor %}
+            <a href="{{ url_for('artist.dashboard') }}" class="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-white rounded-xl transition text-sm">
+                <i class="fas fa-arrow-left mr-1"></i> Retour
+            </a>
         </div>
+
+        {% if analytics_data %}
+            {% for data in analytics_data %}
+            <div class="analytics-card">
+                <!-- Header sware a -->
+                <div class="flex items-center justify-between border-b border-white/10 pb-4 mb-6">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 font-bold text-xl">
+                            D{{ data.session.number }}
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-bold text-white">Dimanche {{ data.session.number }}</h2>
+                            <p class="text-xs text-gray-400">{{ data.session.date.strftime('%d/%m/%Y') }}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-2xl font-black text-[#D9B26F]">{{ data.total_score }} <span class="text-sm text-gray-500">/ 100</span></div>
+                        <div class="text-xs text-gray-400">Score Total</div>
+                    </div>
+                </div>
+
+                <!-- Detay pa kritè -->
+                <div class="space-y-5">
+                    {% for crit in data.criteria_data %}
+                    <div>
+                        <div class="flex justify-between items-end mb-1">
+                            <div class="text-sm font-medium text-white">{{ crit.name }}</div>
+                            
+                            <div class="flex items-center gap-2">
+                                <!-- Flèch pou montre si l monte oswa l desann -->
+                                {% if crit.delta > 0 %}
+                                    <span class="delta-up"><i class="fas fa-arrow-up"></i> +{{ crit.delta }}</span>
+                                {% elif crit.delta < 0 %}
+                                    <span class="delta-down"><i class="fas fa-arrow-down"></i> {{ crit.delta }}</span>
+                                {% else %}
+                                    <span class="delta-neutral"><i class="fas fa-minus"></i> 0</span>
+                                {% endif %}
+                                
+                                <div class="text-sm font-bold text-white w-12 text-right">{{ crit.score }}/10</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Ba pwogresyon an ak mwayèn jeneral la -->
+                        <div class="progress-bar-container mt-1 relative group">
+                            <!-- Nòt atis la (Koulè ble) -->
+                            <div class="progress-bar-fill" style="width: {{ crit.score * 10 }}%; background: #3b82f6;"></div>
+                            
+                            <!-- Mwayèn tout atis yo (Yon ti liy blan) -->
+                            {% if crit.global_avg %}
+                            <div class="progress-bar-avg" style="left: {{ crit.global_avg * 10 }}%;" title="Moyenne générale : {{ crit.global_avg }}"></div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="flex justify-between text-[10px] text-gray-500 mt-1">
+                            <span>Votre note</span>
+                            {% if crit.global_avg %}
+                            <span>Moyenne générale : {{ crit.global_avg }}/10</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Kòmantè Jiri yo pou sware sa a -->
+                {% if data.comments %}
+                <div class="mt-6 pt-4 border-t border-white/10">
+                    <h4 class="text-sm font-bold text-white mb-3"><i class="fas fa-comment-dots text-purple-400 mr-1"></i>Commentaires du jury</h4>
+                    <div class="space-y-2">
+                        {% for comment in data.comments %}
+                        <div class="bg-white/5 p-3 rounded-lg border border-white/5 text-sm text-gray-300 italic">
+                            "{{ comment.comment }}"
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="text-center py-16 bg-white/5 rounded-2xl border border-white/10">
+                <i class="fas fa-chart-pie text-4xl text-gray-600 mb-4"></i>
+                <h2 class="text-lg font-bold text-white mb-2">Aucune analyse disponible</h2>
+                <p class="text-gray-400 text-sm">Les analyses apparaîtront une fois que les résultats d'un dimanche seront publiés.</p>
+            </div>
+        {% endif %}
+
     </div>
 </div>
-
-<script>
-    const ctx = document.getElementById('radarChart').getContext('2d');
-    new Chart(ctx, {
-        type: 'radar',
-        data: {
-            labels: {{ labels|tojson }},
-            datasets: [{
-                label: 'Moyenne / 10',
-                data: {{ scores|tojson }},
-                backgroundColor: 'rgba(31, 166, 166, 0.2)',
-                borderColor: '#1FA6A6',
-                pointBackgroundColor: '#1FA6A6'
-            }]
-        },
-        options: {
-            scales: { r: { min: 0, max: 10, ticks: { display: false } } },
-            plugins: { legend: { display: false } }
-        }
-    });
-</script>
 {% endblock %}

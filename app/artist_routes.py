@@ -17,7 +17,7 @@ def dashboard():
         session_scores = {}
         
         for session_obj in sessions:
-            # Verifikasyon : soit COMPLETED, soit results_published
+            # Verification : soit COMPLETED, soit results_published
             is_published = (session_obj.status == 'COMPLETED') or session_obj.results_published
             
             if not is_published:
@@ -47,14 +47,19 @@ def dashboard():
             total_points = 0
             for session_obj in published_sessions:
                 scores = Score.query.filter_by(artist_id=other_artist.id, session_id=session_obj.id).all()
-                # ✅ KORIKSYON: Nou retire "and len(scores) == 10" pou moun pa disparèt nan klasman an
+                # Correction: retrait du len(scores) == 10 pour inclure tout le monde
                 if scores: 
                     total_points += sum(s.score for s in scores)
             if total_points > 0:
                 ranking.append({'artist': other_artist, 'total': round(total_points, 1)})
         
         ranking.sort(key=lambda x: x['total'], reverse=True)
-        artist_rank = next((i + 1 for i, item in enumerate(ranking) if item['artist'].id == artist.id), None)
+        
+        # Ajout du rang
+        for i, item in enumerate(ranking):
+            item['rank'] = i + 1
+            
+        artist_rank = next((item['rank'] for item in ranking if item['artist'].id == artist.id), None)
                 
         criteria = Criterion.query.order_by(Criterion.id).all()
         
@@ -101,7 +106,6 @@ def scores_detail(session_id):
         ).all()
         allowed_artists = [v.target for v in allowed_visibilities]
         
-        # ✅ KORIKSYON: Nou pase "is_published" bay template la
         return render_template('artist/scores_detail.html', artist=artist, session=session_obj, scores=scores, total=round(total, 1), max_score=100, complete=len(scores) == 10, comments=comments, allowed_artists=allowed_artists, is_published=is_published)
                              
     except Exception as e:
@@ -136,23 +140,67 @@ def compare_scores(session_id, target_id):
 @artist_bp.route('/analytics')
 @artist_required
 def analytics():
-    user = User.query.get(session['user_id'])
-    artist = user.artist_profile
-    
-    criteria = Criterion.query.all()
-    labels = [c.name for c in criteria]
-    scores = []
-    
-    for c in criteria:
-        avg = db.session.query(func.avg(Score.score)).filter_by(artist_id=artist.id, criterion_id=c.id).scalar()
-        scores.append(round(float(avg), 1) if avg else 0)
+    try:
+        user = User.query.get(session['user_id'])
+        artist = user.artist_profile
         
-    bad_comments = db.session.query(Comment, Score).join(Score, db.and_(
-        Score.artist_id == Comment.artist_id, 
-        Score.session_id == Comment.session_id
-    )).filter(Comment.artist_id == artist.id, Score.score < 8).all()
-    
-    return render_template('artist/analytics.html', artist=artist, labels=labels, scores=scores, bad_comments=bad_comments)
+        sessions = CompetitionSession.query.order_by(CompetitionSession.number).all()
+        published_sessions = [s for s in sessions if s.status == 'COMPLETED' or s.results_published]
+        
+        analytics_data = []
+        
+        for i, sess in enumerate(published_sessions):
+            # Nòt atis la pou sware sa a
+            scores = Score.query.filter_by(artist_id=artist.id, session_id=sess.id).join(Criterion).order_by(Criterion.id).all()
+            if not scores:
+                continue
+                
+            criteria_data = []
+            total_score = sum(s.score for s in scores)
+            
+            for s in scores:
+                # Mwayèn jeneral tout atis yo pou kritè sa a nan sware sa a
+                global_avg = db.session.query(func.avg(Score.score)).filter_by(
+                    session_id=sess.id, criterion_id=s.criterion_id
+                ).scalar()
+                global_avg = round(float(global_avg), 1) if global_avg else 0
+                
+                # Kalkile diferans ak sware anvan an
+                delta = 0
+                if i > 0:
+                    prev_sess = published_sessions[i-1]
+                    prev_score = Score.query.filter_by(
+                        artist_id=artist.id, session_id=prev_sess.id, criterion_id=s.criterion_id
+                    ).first()
+                    if prev_score:
+                        delta = round(s.score - prev_score.score, 1)
+                
+                criteria_data.append({
+                    'name': s.criterion.name,
+                    'score': s.score,
+                    'global_avg': global_avg,
+                    'delta': delta
+                })
+            
+            # Kòmantè jiri yo pou sware sa a
+            comments = Comment.query.filter_by(artist_id=artist.id, session_id=sess.id).all()
+            
+            analytics_data.append({
+                'session': sess,
+                'total_score': round(total_score, 1),
+                'criteria_data': criteria_data,
+                'comments': comments
+            })
+            
+        # Ranvèse l pou sware ki pi resan an parèt an premye
+        analytics_data.reverse()
+        
+        return render_template('artist/analytics.html', artist=artist, analytics_data=analytics_data)
+        
+    except Exception as e:
+        current_app.logger.error(f"Erreur analytics artiste: {e}")
+        flash('Erreur lors du chargement des analyses.', 'danger')
+        return redirect(url_for('artist.dashboard'))
 
 
 @artist_bp.route('/ranking')
@@ -175,7 +223,7 @@ def ranking():
             total_points = 0
             for session_obj in sessions_to_calc:
                 scores = Score.query.filter_by(artist_id=other_artist.id, session_id=session_obj.id).all()
-                # ✅ KORIKSYON: Nou retire "and len(scores) == 10"
+                # Correction: retrait du len(scores) == 10
                 if scores:
                     total_points += sum(s.score for s in scores)
             if total_points > 0:
