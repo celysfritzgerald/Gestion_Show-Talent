@@ -2475,16 +2475,10 @@ def correct_scores():
 @admin_required
 def sunday_report(session_id):
     try:
-        import importlib
-        import io   
+        # ✅ KORIKSYON: Enpòte pisa byen dirèkteman
+        import io
         from flask import make_response
-
-        try:
-            pisa = importlib.import_module('xhtml2pdf').pisa
-        except ModuleNotFoundError:
-            current_app.logger.exception("xhtml2pdf is not installed")
-            flash("La génération du PDF nécessite le paquet xhtml2pdf.", "danger")
-            return redirect(url_for('admin.sundays'))
+        from xhtml2pdf import pisa 
 
         session_obj = CompetitionSession.query.get_or_404(session_id)
         
@@ -2535,7 +2529,8 @@ def sunday_report(session_id):
         current_app.logger.error(f"Erreur sunday_report: {str(e)}")
         flash(f"Erreur technique: {str(e)}", "danger")
         return redirect(url_for('admin.sundays'))
-    # ============================================================
+    
+        # ============================================================
 # KONTWÒL VIZIBILITE (MATRIX)
 # ============================================================
 # Nan app/admin_routes.py
