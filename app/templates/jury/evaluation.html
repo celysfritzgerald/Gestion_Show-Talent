@@ -7,17 +7,28 @@
 <style>
     .evaluation-section { padding: 40px 12px; background-color: #0B1120; min-height: 100vh; }
     .glass-card { background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37); }
-    .score-input { width: 60px; text-align: center; transition: all 0.2s; -moz-appearance: textfield; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.15); color: #ffffff; font-weight: 600; font-size: 0.9rem; }
+    
+    .score-input { width: 50px; text-align: center; transition: all 0.2s; -moz-appearance: textfield; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.15); color: #ffffff; font-weight: 600; font-size: 0.9rem; }
     .score-input::-webkit-outer-spin-button, .score-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
     .score-input:focus { border-color: #facc15 !important; box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.2); outline: none; }
     .score-input.saved { border-color: #22c55e !important; background-color: rgba(34, 197, 94, 0.15) !important; }
-    .score-input.error { border-color: #ef4444 !important; background-color: rgba(239, 68, 68, 0.15) !important; }
+    
     .criterion-header { writing-mode: vertical-lr; text-orientation: mixed; font-size: 0.65rem; font-weight: 600; padding: 8px 4px; min-height: 90px; color: #facc15; white-space: nowrap; }
     .table-row-hover { transition: background-color 0.2s ease; }
     .table-row-hover:hover { background-color: rgba(255, 255, 255, 0.03); }
     
     .inline-advice-box { animation: slideDown 0.3s ease forwards; }
     @keyframes slideDown { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Bouton Aksyon */
+    .btn-action {
+        padding: 4px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center;
+        font-size: 0.7rem; transition: all 0.2s; cursor: pointer; border: none;
+    }
+    .btn-save-score { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .btn-save-score:hover { background: rgba(34, 197, 94, 0.4); }
+    .btn-delete-score { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .btn-delete-score:hover { background: rgba(239, 68, 68, 0.4); }
 
     @media (max-width: 768px) {
         .evaluation-section { padding: 20px 8px; }
@@ -56,7 +67,7 @@
                         <tr>
                             <th scope="col" class="px-3 py-3 text-left text-xs font-semibold text-gray-400 uppercase sticky left-0 bg-[#0f172a] z-20" style="min-width: 140px;">Artiste</th>
                             {% for criterion in criteria %}
-                            <th scope="col" class="px-1 py-3 text-center text-xs font-semibold text-gray-400 uppercase" style="min-width: 70px;">
+                            <th scope="col" class="px-1 py-3 text-center text-xs font-semibold text-gray-400 uppercase" style="min-width: 80px;">
                                 <div class="criterion-header mx-auto">{{ criterion.name }}</div>
                             </th>
                             {% endfor %}
@@ -80,13 +91,24 @@
                             </th>
                             {% for criterion in criteria %}
                             <td class="px-1 py-3 text-center align-top" id="td-{{ artist.id }}-{{ criterion.id }}">
-                                <label for="score-{{ artist.id }}-{{ criterion.id }}" class="sr-only">Note</label>
-                                <input type="number" id="score-{{ artist.id }}-{{ criterion.id }}"
-                                       class="score-input px-1 py-1 rounded text-center mx-auto block"
-                                       min="0" max="10" step="0.1" inputmode="decimal"
-                                       data-artist="{{ artist.id }}" data-criterion="{{ criterion.id }}"
-                                       value="{{ scores.get(artist.id|string + '_' + criterion.id|string, '') }}"
-                                       {% if session.status == 'COMPLETED' %}disabled{% endif %} placeholder="--" autocomplete="off">
+                                <div class="flex flex-col items-center gap-1">
+                                    <input type="number" id="score-{{ artist.id }}-{{ criterion.id }}"
+                                           class="score-input px-1 py-1 rounded text-center block"
+                                           min="0" max="10" step="0.1" inputmode="decimal"
+                                           data-artist="{{ artist.id }}" data-criterion="{{ criterion.id }}"
+                                           value="{{ scores.get(artist.id|string + '_' + criterion.id|string, '') }}"
+                                           {% if session.status == 'COMPLETED' %}disabled{% endif %} placeholder="--" autocomplete="off">
+                                    
+                                    <!-- Boutons pou sove ak efase nòt la -->
+                                    {% if session.status != 'COMPLETED' %}
+                                    <div class="flex gap-1">
+                                        <button type="button" class="btn-action btn-save-score" data-artist="{{ artist.id }}" data-criterion="{{ criterion.id }}" title="Valider la note"><i class="fas fa-check"></i></button>
+                                        <button type="button" class="btn-action btn-delete-score" data-artist="{{ artist.id }}" data-criterion="{{ criterion.id }}" title="Supprimer la note"><i class="fas fa-trash"></i></button>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Bwat konsey la ap parèt la a pa JS si nòt < 8 -->
                                 <div class="comment-container mt-1" id="comment-container-{{ artist.id }}-{{ criterion.id }}"></div>
                             </td>
                             {% endfor %}
@@ -125,14 +147,6 @@
         }, 3000);
     }
 
-    function saveCommentAPI(artistId, criterionId, commentText) {
-        return fetch('/jury/api/save-comment', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
-            body: JSON.stringify({ artist_id: artistId, session_id: SESSION_ID, criterion_id: criterionId, comment: commentText })
-        }).then(res => res.json());
-    }
-
     function saveScoreAPI(artistId, criterionId, score) {
         return fetch('/jury/api/save-score', {
             method: 'POST',
@@ -141,97 +155,128 @@
         }).then(res => res.json());
     }
 
-    var scoreTimeouts = {};
+    function deleteScoreAPI(artistId, criterionId) {
+        return fetch('/jury/api/delete-score', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+            body: JSON.stringify({ artist_id: artistId, session_id: SESSION_ID, criterion_id: criterionId })
+        }).then(res => res.json());
+    }
 
-    document.querySelectorAll('.score-input:not([disabled])').forEach(function(input) {
+    function saveCommentAPI(artistId, criterionId, commentText) {
+        return fetch('/jury/api/save-comment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+            body: JSON.stringify({ artist_id: artistId, session_id: SESSION_ID, criterion_id: criterionId, comment: commentText })
+        }).then(res => res.json());
+    }
+
+    function deleteCommentAPI(artistId, criterionId) {
+        return fetch('/jury/api/delete-comment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+            body: JSON.stringify({ artist_id: artistId, session_id: SESSION_ID, criterion_id: criterionId })
+        }).then(res => res.json());
+    }
+
+    // JERE AKSYON SOU BOUTON YO
+    document.querySelectorAll('.btn-save-score').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var artistId = parseInt(this.getAttribute('data-artist'), 10);
+            var criterionId = parseInt(this.getAttribute('data-criterion'), 10);
+            var input = document.getElementById('score-' + artistId + '-' + criterionId);
+            var container = document.getElementById('comment-container-' + artistId + '-' + criterionId);
+            var score = parseFloat(input.value);
+            var textarea = container.querySelector('textarea');
+
+            if (isNaN(score) || score < 0 || score > 10) {
+                showToast("Note invalide (0-10).", "error");
+                return;
+            }
+
+            if (score < 8 && (!textarea || textarea.value.trim().length < 5)) {
+                showToast("Veuillez écrire un conseil pour cette note.", "error");
+                if (!textarea) createAdviceBox(container, artistId, criterionId, '');
+                return;
+            }
+
+            var promise = textarea && textarea.value.trim() ? saveCommentAPI(artistId, criterionId, textarea.value) : Promise.resolve();
+            
+            promise.then(() => {
+                return saveScoreAPI(artistId, criterionId, score);
+            }).then(res => {
+                if (res.success) {
+                    input.classList.add('saved');
+                    showToast("Note et conseil enregistrés.", "success");
+                } else {
+                    showToast(res.error, "error");
+                }
+            });
+        });
+    });
+
+    document.querySelectorAll('.btn-delete-score').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var artistId = parseInt(this.getAttribute('data-artist'), 10);
+            var criterionId = parseInt(this.getAttribute('data-criterion'), 10);
+            var input = document.getElementById('score-' + artistId + '-' + criterionId);
+            var container = document.getElementById('comment-container-' + artistId + '-' + criterionId);
+
+            if (confirm("Voulez-vous vraiment supprimer cette note et son conseil ?")) {
+                deleteScoreAPI(artistId, criterionId).then(() => {
+                    deleteCommentAPI(artistId, criterionId).then(() => {
+                        input.value = '';
+                        input.classList.remove('saved');
+                        container.innerHTML = '';
+                        showToast("Note et conseil supprimés.", "success");
+                    });
+                });
+            }
+        });
+    });
+
+    // AFICHE BWAT KONSEY LA SI NÒT < 8
+    document.querySelectorAll('.score-input').forEach(function(input) {
         var artistId = parseInt(input.getAttribute('data-artist'), 10);
         var criterionId = parseInt(input.getAttribute('data-criterion'), 10);
         var key = artistId + '_' + criterionId;
         var container = document.getElementById('comment-container-' + artistId + '-' + criterionId);
-        
+
         if (existingComments[key]) {
             createAdviceBox(container, artistId, criterionId, existingComments[key]);
         }
 
         input.addEventListener('input', function() {
-            var val = this.value.trim();
-            this.classList.remove('error', 'saved');
-
-            if (val === '') {
-                container.innerHTML = '';
-                if (scoreTimeouts[key]) { clearTimeout(scoreTimeouts[key]); delete scoreTimeouts[key]; }
-                return;
+            var score = parseFloat(this.value);
+            if (score < 8 && !container.querySelector('textarea')) {
+                createAdviceBox(container, artistId, criterionId, '');
+            } else if (score >= 8 && container.querySelector('textarea')) {
+                // Si nòt la tounen >= 8, ou ka kite kòmantè a la pou sekirite, men li pa obligatwa
             }
-
-            var score = parseFloat(val);
-            if (isNaN(score) || score < 0 || score > 10) { this.classList.add('error'); return; }
-
-            if (score < 8) {
-                if (!container.querySelector('textarea')) {
-                    createAdviceBox(container, artistId, criterionId, '');
-                }
-            } else {
-                container.innerHTML = ''; // Retire bwat la si nòt >= 8
-            }
-
-            if (scoreTimeouts[key]) clearTimeout(scoreTimeouts[key]);
-            scoreTimeouts[key] = setTimeout(function() {
-                saveScore(input, container, artistId, criterionId, score);
-                delete scoreTimeouts[key];
-            }, 800);
         });
     });
 
     function createAdviceBox(container, artistId, criterionId, value) {
         container.innerHTML = `
-            <div class="inline-advice-box">
-                <textarea class="w-full bg-red-500/10 border border-red-500/50 rounded text-white text-[10px] p-1.5 focus:border-red-400 outline-none" rows="3" placeholder="Conseil obligatoire...">${value}</textarea>
+            <div class="inline-advice-box flex flex-col gap-1">
+                <textarea class="w-full bg-red-500/10 border border-red-500/50 rounded text-white text-[10px] p-1.5 focus:border-red-400 outline-none" rows="3" placeholder="Conseil...">${value}</textarea>
+                <div class="flex gap-1 justify-end">
+                    <button type="button" class="btn-action btn-delete-comment" style="background:rgba(239,68,68,0.2); color:#f87171; padding:2px 6px;" data-artist="${artistId}" data-criterion="${criterionId}" title="Supprimer le conseil"><i class="fas fa-trash"></i></button>
+                </div>
             </div>
         `;
-        var textarea = container.querySelector('textarea');
-        var timeout;
-        textarea.addEventListener('input', function() {
-            clearTimeout(timeout);
-            timeout = setTimeout(() => {
-                saveCommentAPI(artistId, criterionId, this.value).then(res => {
-                    if (res.success) {
-                        textarea.style.borderColor = '#22c55e';
-                        setTimeout(() => textarea.style.borderColor = '', 1500);
-                    }
+
+        var deleteBtn = container.querySelector('.btn-delete-comment');
+        deleteBtn.addEventListener('click', function() {
+            if (confirm("Supprimer ce conseil ?")) {
+                deleteCommentAPI(artistId, criterionId).then(() => {
+                    container.innerHTML = '';
+                    showToast("Conseil supprimé.", "success");
                 });
-            }, 1000);
-        });
-    }
-
-    function saveScore(input, container, artistId, criterionId, score) {
-        var textarea = container.querySelector('textarea');
-        if (score < 8 && (!textarea || textarea.value.trim().length < 5)) {
-            input.classList.add('error');
-            showToast("Veuillez écrire un conseil pour cette note.", "error");
-            if (textarea) textarea.focus();
-            return;
-        }
-
-        input.disabled = true;
-        var commentPromise = textarea ? saveCommentAPI(artistId, criterionId, textarea.value) : Promise.resolve();
-
-        commentPromise.then(function() {
-            return saveScoreAPI(artistId, criterionId, score);
-        }).then(function(res) {
-            input.disabled = false;
-            if (res.success) {
-                input.classList.add('saved');
-                setTimeout(() => input.classList.remove('saved'), 1500);
-            } else {
-                input.classList.add('error');
-                showToast(res.error || "Erreur", "error");
             }
-        }).catch(function() {
-            input.disabled = false;
-            input.classList.add('error');
-            showToast("Erreur de connexion", "error");
         });
     }
+
 })();
 </script>
 {% endblock %}

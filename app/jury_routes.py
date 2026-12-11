@@ -249,3 +249,36 @@ def ranking():
     except Exception as e:
         flash('Erreur lors du chargement du classement.', 'danger')
         return redirect(url_for('jury.dashboard'))
+
+# ... (Anlè a rete menm jan an)
+
+@jury_bp.route('/api/delete-comment', methods=['POST'])
+@jury_required
+@rate_limit(limit_per_minute=60)
+def delete_comment():
+    user_id = session['user_id']
+    try:
+        data = request.get_json(silent=True) or {}
+        artist_id = data.get('artist_id')
+        session_id = data.get('session_id')
+        criterion_id = data.get('criterion_id')
+
+        if not all([artist_id, session_id, criterion_id]):
+            return jsonify({'error': 'Données manquantes'}), 400
+
+        comment = Comment.query.filter_by(
+            jury_id=user_id, artist_id=artist_id, session_id=session_id, criterion_id=criterion_id
+        ).first()
+
+        if comment:
+            db.session.delete(comment)
+            db.session.commit()
+
+        return jsonify({'success': True, 'message': 'Conseil supprimé'})
+
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"Erreur suppression commentaire: {str(e)}")
+        return jsonify({'error': 'Erreur serveur'}), 500
+
+# ... (Rete nan fichye a: delete_score, scores, ranking...)
