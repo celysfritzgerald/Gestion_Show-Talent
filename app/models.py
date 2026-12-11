@@ -1,9 +1,6 @@
 from datetime import datetime
-
 from werkzeug.security import check_password_hash, generate_password_hash
-
 from app import db
-
 
 class User(db.Model):
     __tablename__ = "users"
@@ -28,10 +25,7 @@ class User(db.Model):
     comments_given = db.relationship("Comment", backref="jury", lazy="dynamic")
 
     __table_args__ = (
-        db.CheckConstraint(
-            "role IN ('admin', 'jury', 'artist', 'observer')",
-            name="check_user_role"
-        ),
+        db.CheckConstraint("role IN ('admin', 'jury', 'artist', 'observer')", name="check_user_role"),
         db.CheckConstraint("account_status IN ('ACTIVE', 'INACTIVE')", name="check_account_status"),
         db.CheckConstraint("login_attempts >= 0", name="check_login_attempts"),
     )
@@ -75,6 +69,7 @@ class Artist(db.Model):
     scores = db.relationship("Score", backref="artist", lazy="dynamic", cascade="all, delete-orphan")
     comments_received = db.relationship("Comment", backref="artist", lazy="dynamic", cascade="all, delete-orphan")
     __table_args__ = (db.CheckConstraint("competition_status IN ('ACTIVE', 'ELIMINATED')", name="check_competition_status"),)
+    
     def is_eliminated(self): return self.competition_status == "ELIMINATED"
     def is_active_in_competition(self): return self.competition_status == "ACTIVE"
     def __repr__(self): return f"<Artist {self.code} - {self.user.full_name()}>"
@@ -86,12 +81,19 @@ class CompetitionSession(db.Model):
     number = db.Column(db.Integer, nullable=False)
     date = db.Column(db.Date, nullable=False)
     status = db.Column(db.String(20), nullable=False, default="PENDING")
+    
+    # ✅ NOUVO CHAN POU KONT A REBOURS AK PIBLIKASYON
+    results_publish_at = db.Column(db.DateTime, nullable=True) 
+    results_published = db.Column(db.Boolean, default=False)
+    
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    
     assignments = db.relationship("Assignment", backref="session", lazy="dynamic", cascade="all, delete-orphan")
     scores = db.relationship("Score", backref="session", lazy="dynamic", cascade="all, delete-orphan")
     comments = db.relationship("Comment", backref="session", lazy="dynamic", cascade="all, delete-orphan")
     moments = db.relationship("Moment", backref="session", lazy="dynamic")
+    
     __table_args__ = (
         db.UniqueConstraint("number", name="unique_session_number"),
         db.CheckConstraint("number BETWEEN 1 AND 6", name="check_session_number"),
@@ -150,6 +152,24 @@ class Comment(db.Model):
     __table_args__ = (db.UniqueConstraint("jury_id", "artist_id", "session_id", name="unique_comment"),)
 
 
+# ✅ NOUVO TAB POU KONTWÒL VIZIBILITE A
+class ScoreVisibility(db.Model):
+    __tablename__ = 'score_visibilities'
+    id = db.Column(db.Integer, primary_key=True)
+    viewer_artist_id = db.Column(db.Integer, db.ForeignKey('artists.id', ondelete='CASCADE'), nullable=False)
+    target_artist_id = db.Column(db.Integer, db.ForeignKey('artists.id', ondelete='CASCADE'), nullable=False)
+    session_id = db.Column(db.Integer, db.ForeignKey('competition_sessions.id', ondelete='CASCADE'), nullable=False)
+    
+    __table_args__ = (
+        db.UniqueConstraint('viewer_artist_id', 'target_artist_id', 'session_id', name='unique_visibility'),
+    )
+    
+    # Relasyon pou fasilite rechèch
+    viewer = db.relationship('Artist', foreign_keys=[viewer_artist_id])
+    target = db.relationship('Artist', foreign_keys=[target_artist_id])
+    session = db.relationship('CompetitionSession', foreign_keys=[session_id])
+
+
 class Sponsor(db.Model):
     __tablename__ = "sponsors"
     id = db.Column(db.Integer, primary_key=True)
@@ -186,7 +206,6 @@ class ContactMessage(db.Model):
 
 class Lyric(db.Model):
     __tablename__ = "lyrics"
-
     id = db.Column(db.Integer, primary_key=True)
     artist_name = db.Column(db.String(150), nullable=False)
     artist_code = db.Column(db.String(20), nullable=False)
@@ -197,56 +216,38 @@ class Lyric(db.Model):
     view_count = db.Column(db.Integer, default=0, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
-
-    __table_args__ = (
-        db.CheckConstraint("view_count >= 0", name="check_view_count"),
-    )
-
-    def __repr__(self):
-        return f"<Lyric {self.song_title} - {self.artist_name}>"
+    __table_args__ = (db.CheckConstraint("view_count >= 0", name="check_view_count"),)
+    def __repr__(self): return f"<Lyric {self.song_title} - {self.artist_name}>"
 
 
 class VoteConfig(db.Model):
-    """Configuration globale du vote — Mode flexible + personnalisation complète."""
     __tablename__ = "vote_configs"
-
     id = db.Column(db.Integer, primary_key=True)
     mode = db.Column(db.String(20), nullable=False, default="PER_SESSION")
     is_enabled = db.Column(db.Boolean, default=True, nullable=False)
     closed_message = db.Column(db.String(300), default="Le vote du public est actuellement fermé.")
-
-    # ─── Personnalisation de la page ───
     title = db.Column(db.String(200), default="Qui va gagner cette édition ?")
     subtitle = db.Column(db.String(300), default="Votez pour votre artiste préféré")
     cta_text = db.Column(db.String(100), default="Voter pour cet artiste")
     hero_image = db.Column(db.String(255))
     primary_color = db.Column(db.String(20), default="#facc15")
-
-    # ─── Affichage ───
     show_results_live = db.Column(db.Boolean, default=True, nullable=False)
     show_vote_counts = db.Column(db.Boolean, default=True, nullable=False)
     show_percentages = db.Column(db.Boolean, default=True, nullable=False)
     show_progress_bars = db.Column(db.Boolean, default=True, nullable=False)
     show_ranking_badge = db.Column(db.Boolean, default=True, nullable=False)
-
-    # ─── Validation ───
     require_first_name = db.Column(db.Boolean, default=True, nullable=False)
     require_last_name = db.Column(db.Boolean, default=True, nullable=False)
     max_votes_per_session = db.Column(db.Integer, default=1, nullable=False)
-
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
-
     __table_args__ = (
         db.CheckConstraint("mode IN ('GLOBAL', 'PER_SESSION')", name="check_vote_mode"),
         db.CheckConstraint("max_votes_per_session >= 1 AND max_votes_per_session <= 10", name="check_max_votes"),
     )
 
-    def __repr__(self):
-        return f"<VoteConfig mode={self.mode} enabled={self.is_enabled}>"
 
 class VoteSession(db.Model):
     __tablename__ = "vote_sessions"
-
     id = db.Column(db.Integer, primary_key=True)
     number = db.Column(db.Integer, nullable=False, unique=True, index=True)
     title = db.Column(db.String(150), nullable=False)
@@ -255,16 +256,11 @@ class VoteSession(db.Model):
     closed_message = db.Column(db.String(300), default="Le vote pour cette soirée est actuellement fermé.")
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
-
     votes = db.relationship('PublicVote', backref='session', lazy='dynamic', cascade='all, delete-orphan')
-
-    def __repr__(self):
-        return f"<VoteSession {self.number} - {self.title}>"
 
 
 class PublicVote(db.Model):
     __tablename__ = "public_votes"
-
     id = db.Column(db.Integer, primary_key=True)
     voter_first_name = db.Column(db.String(100), nullable=False)
     voter_last_name = db.Column(db.String(100), nullable=False)
@@ -276,36 +272,26 @@ class PublicVote(db.Model):
     mode = db.Column(db.String(20), nullable=False, default="PER_SESSION", index=True)
     edition = db.Column(db.String(20), nullable=False, default="4e", index=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-
     __table_args__ = (
         db.UniqueConstraint('voter_fingerprint', 'session_id', name='unique_vote_per_session'),
         db.UniqueConstraint('voter_fingerprint', 'edition', name='unique_vote_per_edition'),
     )
-
     artist = db.relationship('Artist', backref=db.backref('public_votes', lazy='dynamic', cascade='all, delete-orphan'))
-
-    def __repr__(self):
-        return f"<PublicVote {self.voter_first_name} {self.voter_last_name} → S{self.session_id} A{self.artist_id}>"
 
 
 class FinanceCategory(db.Model):
     __tablename__ = "finance_categories"
-
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False, unique=True, index=True)
     type = db.Column(db.String(10), nullable=False, index=True)
     icon = db.Column(db.String(50), default='fa-tag')
     color = db.Column(db.String(20), default='#facc15')
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-
-    __table_args__ = (
-        db.CheckConstraint("type IN ('income', 'expense')", name="check_finance_type"),
-    )
+    __table_args__ = (db.CheckConstraint("type IN ('income', 'expense')", name="check_finance_type"),)
 
 
 class FinanceTransaction(db.Model):
     __tablename__ = "finance_transactions"
-
     id = db.Column(db.Integer, primary_key=True)
     type = db.Column(db.String(10), nullable=False, index=True)
     category_id = db.Column(db.Integer, db.ForeignKey("finance_categories.id", ondelete="SET NULL"), nullable=True, index=True)
@@ -318,10 +304,8 @@ class FinanceTransaction(db.Model):
     created_by = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
-
     category = db.relationship('FinanceCategory', backref=db.backref('transactions', lazy='dynamic'))
     author = db.relationship('User', foreign_keys=[created_by])
-
     __table_args__ = (
         db.CheckConstraint("type IN ('income', 'expense')", name="check_transaction_type"),
         db.CheckConstraint("amount > 0", name="check_amount_positive"),
@@ -330,7 +314,6 @@ class FinanceTransaction(db.Model):
 
 class Poll(db.Model):
     __tablename__ = "polls"
-
     id = db.Column(db.Integer, primary_key=True)
     question = db.Column(db.String(300), nullable=False)
     description = db.Column(db.Text)
@@ -340,58 +323,34 @@ class Poll(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
     closes_at = db.Column(db.DateTime)
-
     options = db.relationship('PollOption', backref='poll', lazy='dynamic', cascade='all, delete-orphan')
     poll_votes = db.relationship('PollVote', backref='poll', lazy='dynamic', cascade='all, delete-orphan')
 
 
 class PollOption(db.Model):
     __tablename__ = "poll_options"
-
     id = db.Column(db.Integer, primary_key=True)
     poll_id = db.Column(db.Integer, db.ForeignKey("polls.id", ondelete="CASCADE"), nullable=False, index=True)
     text = db.Column(db.String(200), nullable=False)
     display_order = db.Column(db.Integer, default=0)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-
     option_votes = db.relationship('PollVote', backref='option', lazy='dynamic', cascade='all, delete-orphan')
 
 
 class PollVote(db.Model):
     __tablename__ = "poll_votes"
-
     id = db.Column(db.Integer, primary_key=True)
     poll_id = db.Column(db.Integer, db.ForeignKey("polls.id", ondelete="CASCADE"), nullable=False, index=True)
     option_id = db.Column(db.Integer, db.ForeignKey("poll_options.id", ondelete="CASCADE"), nullable=False, index=True)
     voter_fingerprint = db.Column(db.String(64), nullable=False, index=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    __table_args__ = (db.UniqueConstraint('poll_id', 'voter_fingerprint', name='unique_vote_per_poll'),)
 
-    __table_args__ = (
-        db.UniqueConstraint('poll_id', 'voter_fingerprint', name='unique_vote_per_poll'),
-    )
-
-
-# ============================================================
-# PERMISSIONS OBSERVATEUR — 100% CONFIGURABLE
-# ============================================================
 
 class ObserverPermission(db.Model):
-    """
-    Permissions granulaires pour chaque observateur.
-    Une ligne par utilisateur observateur.
-    """
     __tablename__ = "observer_permissions"
-
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(
-        db.Integer,
-        db.ForeignKey("users.id", ondelete="CASCADE"),
-        unique=True,
-        nullable=False,
-        index=True
-    )
-
-    # ─── Sections activables ───
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
     artists  = db.Column(db.Boolean, default=False, nullable=False)
     juries   = db.Column(db.Boolean, default=False, nullable=False)
     ranking  = db.Column(db.Boolean, default=False, nullable=False)
@@ -402,46 +361,24 @@ class ObserverPermission(db.Model):
     lyrics   = db.Column(db.Boolean, default=False, nullable=False)
     moments  = db.Column(db.Boolean, default=False, nullable=False)
     messages = db.Column(db.Boolean, default=False, nullable=False)
-
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    user = db.relationship("User", backref=db.backref("observer_permission", uselist=False, cascade="all, delete-orphan"))
+    SECTIONS = ('artists', 'juries', 'ranking', 'votes', 'polls', 'finance', 'sponsors', 'lyrics', 'moments', 'messages')
+    def has(self, section: str) -> bool: return bool(getattr(self, section, False))
+    def enabled_sections(self) -> list: return [s for s in self.SECTIONS if self.has(s)]
 
-    user = db.relationship(
-        "User",
-        backref=db.backref("observer_permission", uselist=False, cascade="all, delete-orphan")
-    )
-
-    SECTIONS = ('artists', 'juries', 'ranking', 'votes', 'polls',
-                'finance', 'sponsors', 'lyrics', 'moments', 'messages')
-
-    def has(self, section: str) -> bool:
-        """Retourne True si la section est activée."""
-        return bool(getattr(self, section, False))
-
-    def enabled_sections(self) -> list:
-        """Retourne la liste des sections activées."""
-        return [s for s in self.SECTIONS if self.has(s)]
-
-    def __repr__(self):
-        return f"<ObserverPermission user_id={self.user_id}>"
 
 class VisitorLog(db.Model):
     __tablename__ = 'visitor_logs'
-
     id = db.Column(db.Integer, primary_key=True)
-    visitor_id = db.Column(db.String(64), index=True) # ID unique basé sur IP+UA (comme un cookie)
-    session_id = db.Column(db.String(64), index=True) # ID de session (change après 30 min d'inactivité)
-    
+    visitor_id = db.Column(db.String(64), index=True)
+    session_id = db.Column(db.String(64), index=True)
     ip_address = db.Column(db.String(45), index=True)
     user_agent = db.Column(db.String(255))
     path = db.Column(db.String(255), index=True)
     referrer = db.Column(db.String(255))
-    
-    device_type = db.Column(db.String(20)) # Desktop, Mobile, Tablet
-    browser = db.Column(db.String(50))     # Chrome, Safari, Firefox...
-    os = db.Column(db.String(50))          # Windows, iOS, Android...
-    
+    device_type = db.Column(db.String(20))
+    browser = db.Column(db.String(50))
+    os = db.Column(db.String(50))
     timestamp = db.Column(db.DateTime, default=datetime.utcnow, index=True)
-
-    def __repr__(self):
-        return f"<VisitorLog {self.visitor_id} - {self.path}>"

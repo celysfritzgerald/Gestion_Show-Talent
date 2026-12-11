@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        @page { size: A4; margin: 20mm; }
+        .page-break { page-break-after: always; }
+        body { font-family: Helvetica, sans-serif; color: #333; }
+        .header { text-align: center; border-bottom: 3px solid #1FA6A6; padding-bottom: 10px; margin-bottom: 30px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background: #f0fdfa; color: #1FA6A6; }
+    </style>
+</head>
+<body>
+    <!-- PAJ 1 : Kouvèti & Klasman Dimanch lan -->
+    <div class="header">
+        <h1>Show Talent 4ème Édition</h1>
+        <h2>Rapport Officiel - Dimanche {{ session.number }}</h2>
+    </div>
+    
+    <h3>Classement du Dimanche</h3>
+    <table>
+        <tr><th>Rang</th><th>Artiste</th><th>Score Total</th></tr>
+        {% for artist, total in sunday_scores %}
+        <tr>
+            <td>#{{ loop.index }}</td>
+            <td>{{ artist.user.full_name() }} ({{ artist.code }})</td>
+            <td>{{ total|round(1) }} / 100</td>
+        </tr>
+        {% endfor %}
+    </table>
+    
+    <div class="page-break"></div> <!-- Fòse yon nouvo paj -->
+
+    <!-- PAJ 2 : Klasman Global la -->
+    <div class="header">
+        <h1>Show Talent 4ème Édition</h1>
+        <h2>Classement Cumulatif</h2>
+    </div>
+    <table>
+        <tr><th>Rang</th><th>Artiste</th><th>Score Global</th></tr>
+        <!-- Bouk la pou klasman global la -->
+    </table>
+
+    <div class="page-break"></div>
+
+    <!-- PAJ 3 : Kòmantè Jiri yo -->
+    <div class="header">
+        <h1>Show Talent 4ème Édition</h1>
+        <h2>Commentaires du Jury</h2>
+    </div>
+    <ul>
+        {% for c in comments %}
+        <li><strong>{{ c.artist.user.full_name() }} :</strong> "{{ c.comment }}"</li>
+        {% endfor %}
+    </ul>
+</body>
+</html>

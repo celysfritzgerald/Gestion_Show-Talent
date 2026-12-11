@@ -2463,3 +2463,106 @@ def correct_scores():
         criteria=criteria,
         now=datetime.utcnow()
     )
+
+# ... (Anlè a rete menm jan an: enpòtasyon, dashboard, artistes, juries, criteria) ...
+
+# ============================================================
+# GESTION DES DIMANCHES (AK KONT A REBOURS AK PDF)
+# ============================================================
+@admin_bp.route('/sundays/<int:session_id>/set-countdown', methods=['POST'])
+@admin_required
+def set_countdown(session_id):
+    session_obj = CompetitionSession.query.get_or_404(session_id)
+    date_str = request.form.get('publish_date')
+    
+    if date_str:
+        try:
+            session_obj.results_publish_at = datetime.strptime(date_str, '%Y-%m-%dT%H:%M')
+            session_obj.results_published = False
+            db.session.commit()
+            flash(f"Kont à rebours lanse pou Dimanch {session_obj.number}!", "success")
+        except ValueError:
+            flash("Fòma dat la pa bon.", "danger")
+            
+    return redirect(url_for('admin.sundays'))
+
+
+@admin_bp.route('/sundays/<int:session_id>/report')
+@admin_required
+def sunday_report(session_id):
+    """Jenere yon PDF pou sware a"""
+    from xhtml2pdf import pisa
+    import io
+    from flask import make_response
+
+    session_obj = CompetitionSession.query.get_or_404(session_id)
+    
+    # Klasman Dimanch
+    sunday_scores = db.session.query(Artist, func.sum(Score.score).label('total')).join(Score).filter(
+        Score.session_id == session_id
+    ).group_by(Artist.id).order_by(func.sum(Score.score).desc()).all()
+    
+    # Klasman Global (Sware ki COMPLETED)
+    completed_sessions = CompetitionSession.query.filter_by(status='COMPLETED').all()
+    global_scores = []
+    all_artists = Artist.query.filter_by(competition_status='ACTIVE').all()
+    for a in all_artists:
+        t = 0
+        for s in completed_sessions:
+            scores = Score.query.filter_by(artist_id=a.id, session_id=s.id).all()
+            if scores and len(scores) == 10:
+                t += sum(sc.score for sc in scores)
+        if t > 0: global_scores.append({'artist': a, 'total': t})
+    global_scores.sort(key=lambda x: x['total'], reverse=True)
+
+    # Kòmantè Jiri yo
+    comments = Comment.query.filter_by(session_id=session_id).all()
+    
+    html = render_template(
+        'admin/pdf_report.html', 
+        session=session_obj, 
+        sunday_scores=sunday_scores, 
+        global_scores=global_scores,
+        comments=comments
+    )
+    
+    result = io.BytesIO()
+    pisa.CreatePDF(html, dest=result)
+    
+    response = make_response(result.getvalue())
+    response.headers['Content-Type'] = 'application/pdf'
+    response.headers['Content-Disposition'] = f'attachment; filename="Rapport_Dimanche_{session_obj.number}.pdf"'
+    return response
+
+
+# ============================================================
+# KONTWÒL VIZIBILITE (MATRIX)
+# ============================================================
+@admin_bp.route('/visibility', methods=['GET', 'POST'])
+@admin_required
+def visibility_control():
+    sessions = CompetitionSession.query.all()
+    artists = Artist.query.order_by(Artist.code).all()
+    
+    # Si w ap anrejistre
+    if request.method == 'POST':
+        viewer_id = request.form.get('viewer_id')
+        session_id = request.form.get('session_id')
+        allowed_targets = request.form.getlist('target_ids[]')
+        
+        if viewer_id and session_id:
+            ScoreVisibility.query.filter_by(viewer_artist_id=viewer_id, session_id=session_id).delete()
+            for target_id in allowed_targets:
+                vis = ScoreVisibility(
+                    viewer_artist_id=viewer_id,
+                    target_artist_id=target_id,
+                    session_id=session_id
+                )
+                db.session.add(vis)
+            db.session.commit()
+            flash("Kontwòl vizibilite mete ajou!", "success")
+            return redirect(url_for('admin.visibility_control'))
+            
+    return render_template('admin/visibility.html', sessions=sessions, artists=artists)
+
+# ... (Rete nan fichye a: sponsors, moments, admin_evaluate, messages, lyrics, finance, polls, votes, scores, ranking, observers...) 

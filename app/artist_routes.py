@@ -1,207 +1,171 @@
-from flask import Blueprint, render_template, abort, session, flash, redirect, url_for, current_app
+from flask import Blueprint, render_template, abort, session, flash, redirect, url_for, current_app, request
 from app import db
-from app.models import User, Artist, Score, Comment, CompetitionSession, Criterion
+from app.models import User, Artist, Score, Comment, CompetitionSession, Criterion, ScoreVisibility
 from app.permissions import artist_required
+from sqlalchemy import func
 
 artist_bp = Blueprint('artist', __name__, url_prefix='/artist')
 
 @artist_bp.route('/')
 @artist_required
 def dashboard():
-    """Dashboard artiste - Notes, classement, commentaires"""
     try:
-        # Vérifier l'utilisateur
-        if 'user_id' not in session:
-            flash('Veuillez vous connecter.', 'warning')
-            return redirect(url_for('auth.login'))
-        
         user = User.query.get(session['user_id'])
-        if not user or not user.is_artist():
-            flash('Accès non autorisé.', 'danger')
-            return redirect(url_for('auth.login'))
-        
-        if not user.is_active_account():
-            flash('Votre compte est désactivé.', 'danger')
-            session.clear()
-            return redirect(url_for('auth.login'))
-        
         artist = user.artist_profile
-        if not artist:
-            flash('Profil artiste introuvable.', 'danger')
-            return redirect(url_for('auth.login'))
         
-        # === 1. RÉCUPÉRER LES NOTES DE L'ARTISTE ===
         sessions = CompetitionSession.query.order_by(CompetitionSession.number).all()
         session_scores = {}
         
         for session_obj in sessions:
-            scores = Score.query.filter_by(
-                artist_id=artist.id,
-                session_id=session_obj.id
-            ).all()
-            
+            if session_obj.status != 'COMPLETED':
+                session_scores[session_obj.number] = {'locked': True, 'session_id': session_obj.id}
+                continue
+
+            scores = Score.query.filter_by(artist_id=artist.id, session_id=session_obj.id).all()
             if scores:
                 total = sum(s.score for s in scores)
                 session_scores[session_obj.number] = {
-                    'total': round(total, 1),
-                    'scores': scores,
-                    'max_score': 100,
-                    'complete': len(scores) == 10,
+                    'total': round(total, 1), 'scores': scores,
+                    'max_score': 100, 'complete': len(scores) == 10,
                     'session_id': session_obj.id
                 }
         
-        # === 2. RÉCUPÉRER LES COMMENTAIRES REÇUS ===
-        comments = Comment.query.filter_by(
-            artist_id=artist.id
+        comments = Comment.query.join(CompetitionSession).filter(
+            Comment.artist_id == artist.id, CompetitionSession.status == 'COMPLETED'
         ).order_by(Comment.created_at.desc()).all()
         
-        # === 3. RÉCUPÉRER LE CLASSEMENT GÉNÉRAL ===
         ranking = []
         all_artists = Artist.query.filter_by(competition_status='ACTIVE').all()
+        completed_sessions = [s for s in sessions if s.status == 'COMPLETED']
         
         for other_artist in all_artists:
             total_points = 0
-            total_possible = 0
-            for session_obj in sessions:
-                scores = Score.query.filter_by(
-                    artist_id=other_artist.id,
-                    session_id=session_obj.id
-                ).all()
+            for session_obj in completed_sessions:
+                scores = Score.query.filter_by(artist_id=other_artist.id, session_id=session_obj.id).all()
                 if scores and len(scores) == 10:
                     total_points += sum(s.score for s in scores)
-                    total_possible += 100
-            
             if total_points > 0:
-                ranking.append({
-                    'artist': other_artist,
-                    'total': round(total_points, 1),
-                    'max_possible': total_possible if total_possible > 0 else 100,
-                    'rank': 0
-                })
+                ranking.append({'artist': other_artist, 'total': round(total_points, 1)})
         
-        # Trier et attribuer les rangs
         ranking.sort(key=lambda x: x['total'], reverse=True)
-        for i, item in enumerate(ranking):
-            item['rank'] = i + 1
-        
-        # Trouver le rang de l'artiste connecté
-        artist_rank = None
-        for item in ranking:
-            if item['artist'].id == artist.id:
-                artist_rank = item['rank']
-                break
+        artist_rank = next((i + 1 for i, item in enumerate(ranking) if item['artist'].id == artist.id), None)
+                
         criteria = Criterion.query.order_by(Criterion.id).all()
-        return render_template('artist/dashboard.html',
-                             artist=artist,
-                             sessions=sessions,
-                             session_scores=session_scores,
-                             comments=comments,
-                             ranking=ranking,
-                              criteria=criteria,
-                             artist_rank=artist_rank)
+        
+        return render_template('artist/dashboard.html', artist=artist, sessions=sessions, session_scores=session_scores, comments=comments, ranking=ranking, criteria=criteria, artist_rank=artist_rank)
                              
     except Exception as e:
-        current_app.logger.error(f"Erreur dashboard artiste: {str(e)}")
         flash('Erreur lors du chargement du dashboard.', 'danger')
         return redirect(url_for('auth.login'))
+
 
 @artist_bp.route('/scores/<int:session_id>')
 @artist_required
 def scores_detail(session_id):
-    """Détail des notes par dimanche"""
     try:
-        if 'user_id' not in session:
-            flash('Veuillez vous connecter.', 'warning')
-            return redirect(url_for('auth.login'))
-        
         user = User.query.get(session['user_id'])
-        if not user or not user.is_artist():
-            flash('Accès non autorisé.', 'danger')
-            return redirect(url_for('auth.login'))
-        
         artist = user.artist_profile
-        if not artist:
-            flash('Profil artiste introuvable.', 'danger')
-            return redirect(url_for('auth.login'))
-        
         session_obj = CompetitionSession.query.get_or_404(session_id)
         
-        # Récupérer les notes avec les critères
-        scores = Score.query.filter_by(
-            artist_id=artist.id,
-            session_id=session_id
-        ).join(Criterion).order_by(Criterion.id).all()
+        if session_obj.status != 'COMPLETED':
+            flash("Les résultats de cette soirée ne sont pas encore publiés.", "warning")
+            return redirect(url_for('artist.dashboard'))
         
+        scores = Score.query.filter_by(artist_id=artist.id, session_id=session_id).join(Criterion).order_by(Criterion.id).all()
         total = sum(s.score for s in scores) if scores else 0
-        complete = len(scores) == 10
+        comments = Comment.query.filter_by(artist_id=artist.id, session_id=session_id).all()
         
-        # Récupérer les commentaires pour ce dimanche
-        comments = Comment.query.filter_by(
-            artist_id=artist.id,
-            session_id=session_id
+        # ✅ KONTWÒL VIZIBILITE: Chèche si admin te bay dwa wè lòt moun
+        allowed_visibilities = ScoreVisibility.query.filter_by(
+            viewer_artist_id=artist.id, session_id=session_id
         ).all()
+        allowed_artists = [v.target for v in allowed_visibilities]
         
-        return render_template('artist/scores_detail.html',
-                             artist=artist,
-                             session=session_obj,
-                             scores=scores,
-                             total=round(total, 1),
-                             max_score=100,
-                             complete=complete,
-                             comments=comments)
+        return render_template('artist/scores_detail.html', artist=artist, session=session_obj, scores=scores, total=round(total, 1), max_score=100, complete=len(scores) == 10, comments=comments, allowed_artists=allowed_artists)
                              
     except Exception as e:
-        current_app.logger.error(f"Erreur affichage notes: {str(e)}")
         flash('Erreur lors du chargement des notes.', 'danger')
         return redirect(url_for('artist.dashboard'))
+
+
+@artist_bp.route('/compare/<int:session_id>/<int:target_id>')
+@artist_required
+def compare_scores(session_id, target_id):
+    """Wè nòt yon lòt atis SI ADMIN OTORIZE L"""
+    user = User.query.get(session['user_id'])
+    artist = user.artist_profile
+    
+    # Verifye pèmisyon
+    perm = ScoreVisibility.query.filter_by(
+        viewer_artist_id=artist.id, target_artist_id=target_id, session_id=session_id
+    ).first()
+    
+    if not perm:
+        abort(403)
+        
+    target_artist = Artist.query.get_or_404(target_id)
+    session_obj = CompetitionSession.query.get_or_404(session_id)
+    
+    scores = Score.query.filter_by(artist_id=target_id, session_id=session_id).join(Criterion).order_by(Criterion.id).all()
+    total = sum(s.score for s in scores) if scores else 0
+    
+    return render_template('artist/compare.html', target_artist=target_artist, session=session_obj, scores=scores, total=round(total, 1))
+
+
+@artist_bp.route('/analytics')
+@artist_required
+def analytics():
+    """Paj Analytics ak Kòmantè Jiri yo"""
+    user = User.query.get(session['user_id'])
+    artist = user.artist_profile
+    
+    criteria = Criterion.query.all()
+    labels = [c.name for c in criteria]
+    scores = []
+    
+    for c in criteria:
+        avg = db.session.query(func.avg(Score.score)).filter_by(artist_id=artist.id, criterion_id=c.id).scalar()
+        scores.append(round(float(avg), 1) if avg else 0)
+        
+    # Chèche kòmantè ki asosye ak nòt ki pi piti pase 8
+    bad_comments = db.session.query(Comment, Score).join(Score, db.and_(
+        Score.artist_id == Comment.artist_id, 
+        Score.session_id == Comment.session_id
+    )).filter(Comment.artist_id == artist.id, Score.score < 8).all()
+    
+    return render_template('artist/analytics.html', artist=artist, labels=labels, scores=scores, bad_comments=bad_comments)
+
 
 @artist_bp.route('/ranking')
 @artist_required
 def ranking():
-    """Classement général de tous les artistes"""
     try:
         user = User.query.get(session['user_id'])
         artist = user.artist_profile
+        session_id = request.args.get('session_id', type=int)
         
         sessions = CompetitionSession.query.order_by(CompetitionSession.number).all()
+        completed_sessions = [s for s in sessions if s.status == 'COMPLETED']
+        sessions_to_calc = [s for s in completed_sessions if s.id == session_id] if session_id else completed_sessions
         
         ranking = []
         all_artists = Artist.query.filter_by(competition_status='ACTIVE').all()
         
         for other_artist in all_artists:
             total_points = 0
-            total_possible = 0
-            sessions_completed = 0
-            for session_obj in sessions:
-                scores = Score.query.filter_by(
-                    artist_id=other_artist.id,
-                    session_id=session_obj.id
-                ).all()
+            for session_obj in sessions_to_calc:
+                scores = Score.query.filter_by(artist_id=other_artist.id, session_id=session_obj.id).all()
                 if scores and len(scores) == 10:
                     total_points += sum(s.score for s in scores)
-                    total_possible += 100
-                    sessions_completed += 1
-            
             if total_points > 0:
-                ranking.append({
-                    'artist': other_artist,
-                    'total': round(total_points, 1),
-                    'max_possible': total_possible if total_possible > 0 else 100,
-                    'percentage': round((total_points / total_possible) * 100, 1) if total_possible > 0 else 0,
-                    'rank': 0,
-                    'sessions_completed': sessions_completed
-                })
+                ranking.append({'artist': other_artist, 'total': round(total_points, 1)})
         
-        # Trier et attribuer les rangs
         ranking.sort(key=lambda x: x['total'], reverse=True)
         for i, item in enumerate(ranking):
             item['rank'] = i + 1
         
-        return render_template('artist/ranking.html',
-                             artist=artist,
-                             ranking=ranking)
+        return render_template('artist/ranking.html', artist=artist, ranking=ranking, sessions=completed_sessions, current_session_id=session_id)
                              
     except Exception as e:
-        current_app.logger.error(f"Erreur classement: {str(e)}")
         flash('Erreur lors du chargement du classement.', 'danger')
         return redirect(url_for('artist.dashboard'))
