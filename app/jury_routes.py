@@ -149,8 +149,8 @@ def save_comment():
             return jsonify({'error': 'Données invalides'}), 400
 
         comment_text = str(comment_text).strip()
-        if len(comment_text) > 500:
-            return jsonify({'error': 'Le commentaire est trop long (max 500)'}), 400
+        if len(comment_text) > 1000:  # ✅ ogmante a 1000 pou sekirite
+            return jsonify({'error': 'Le commentaire est trop long (max 1000)'}), 400
 
         comment = Comment.query.filter_by(
             jury_id=user_id, artist_id=artist_id, session_id=session_id, criterion_id=criterion_id
@@ -169,10 +169,6 @@ def save_comment():
         db.session.commit()
         return jsonify({'success': True})
 
-    except IntegrityError as e:
-        db.session.rollback()
-        current_app.logger.error(f"IntegrityError comment: {str(e)}")
-        return jsonify({'error': 'Erreur de contrainte de base de données (ancien règlement actif).'}), 500
     except Exception as e:
         db.session.rollback()
         current_app.logger.error(f"Erreur sauvegarde commentaire: {str(e)}")

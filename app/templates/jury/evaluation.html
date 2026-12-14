@@ -12,6 +12,7 @@
     .score-input::-webkit-outer-spin-button, .score-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
     .score-input:focus { border-color: #facc15 !important; box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.2); outline: none; }
     .score-input.saved { border-color: #22c55e !important; background-color: rgba(34, 197, 94, 0.15) !important; }
+    .score-input.error { border-color: #ef4444 !important; background-color: rgba(239, 68, 68, 0.15) !important; }
     
     .criterion-header { writing-mode: vertical-lr; text-orientation: mixed; font-size: 0.65rem; font-weight: 600; padding: 8px 4px; min-height: 90px; color: #facc15; white-space: nowrap; }
     .table-row-hover { transition: background-color 0.2s ease; }
@@ -22,7 +23,7 @@
 
     /* Bouton Aksyon */
     .btn-action {
-        padding: 4px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center;
+        padding: 4px 6px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center;
         font-size: 0.7rem; transition: all 0.2s; cursor: pointer; border: none;
     }
     .btn-save-score { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
@@ -99,7 +100,6 @@
                                            value="{{ scores.get(artist.id|string + '_' + criterion.id|string, '') }}"
                                            {% if session.status == 'COMPLETED' %}disabled{% endif %} placeholder="--" autocomplete="off">
                                     
-                                    <!-- Boutons pou sove ak efase nòt la -->
                                     {% if session.status != 'COMPLETED' %}
                                     <div class="flex gap-1">
                                         <button type="button" class="btn-action btn-save-score" data-artist="{{ artist.id }}" data-criterion="{{ criterion.id }}" title="Valider la note"><i class="fas fa-check"></i></button>
@@ -108,7 +108,6 @@
                                     {% endif %}
                                 </div>
                                 
-                                <!-- Bwat konsey la ap parèt la a pa JS si nòt < 8 -->
                                 <div class="comment-container mt-1" id="comment-container-{{ artist.id }}-{{ criterion.id }}"></div>
                             </td>
                             {% endfor %}
@@ -179,7 +178,7 @@
         }).then(res => res.json());
     }
 
-    // JERE AKSYON SOU BOUTON YO
+    // ✅ VALIDER LA NOTE (+ LE CONSEIL SI PRÉSENT)
     document.querySelectorAll('.btn-save-score').forEach(function(btn) {
         btn.addEventListener('click', function() {
             var artistId = parseInt(this.getAttribute('data-artist'), 10);
@@ -195,26 +194,46 @@
             }
 
             if (score < 8 && (!textarea || textarea.value.trim().length < 5)) {
-                showToast("Veuillez écrire un conseil pour cette note.", "error");
+                showToast("Veuillez écrire un conseil (min 5 caractères) pour cette note.", "error");
                 if (!textarea) createAdviceBox(container, artistId, criterionId, '');
                 return;
             }
 
-            var promise = textarea && textarea.value.trim() ? saveCommentAPI(artistId, criterionId, textarea.value) : Promise.resolve();
-            
-            promise.then(() => {
-                return saveScoreAPI(artistId, criterionId, score);
-            }).then(res => {
-                if (res.success) {
-                    input.classList.add('saved');
-                    showToast("Note et conseil enregistrés.", "success");
-                } else {
-                    showToast(res.error, "error");
-                }
-            });
+            // ✅ SÉQUENCE SÉCURISÉE: Sauvegarder le commentaire d'abord, vérifier, puis sauvegarder la note
+            if (textarea && textarea.value.trim()) {
+                saveCommentAPI(artistId, criterionId, textarea.value).then(function(commentRes) {
+                    if (!commentRes || !commentRes.success) {
+                        showToast(commentRes && commentRes.error ? commentRes.error : "Erreur lors de l'enregistrement du conseil.", "error");
+                        return null; // ⛔ On arrête ici, on ne sauvegarde pas la note
+                    }
+                    return saveScoreAPI(artistId, criterionId, score);
+                }).then(function(res) {
+                    if (!res) return;
+                    if (res.success) {
+                        input.classList.add('saved');
+                        showToast("Note et conseil enregistrés.", "success");
+                    } else {
+                        showToast(res.error || "Erreur", "error");
+                    }
+                }).catch(function() {
+                    showToast("Erreur de connexion.", "error");
+                });
+            } else {
+                saveScoreAPI(artistId, criterionId, score).then(function(res) {
+                    if (res.success) {
+                        input.classList.add('saved');
+                        showToast("Note enregistrée.", "success");
+                    } else {
+                        showToast(res.error || "Erreur", "error");
+                    }
+                }).catch(function() {
+                    showToast("Erreur de connexion.", "error");
+                });
+            }
         });
     });
 
+    // ✅ SUPPRIMER UNE NOTE (ET SON CONSEIL)
     document.querySelectorAll('.btn-delete-score').forEach(function(btn) {
         btn.addEventListener('click', function() {
             var artistId = parseInt(this.getAttribute('data-artist'), 10);
@@ -224,18 +243,20 @@
 
             if (confirm("Voulez-vous vraiment supprimer cette note et son conseil ?")) {
                 deleteScoreAPI(artistId, criterionId).then(() => {
-                    deleteCommentAPI(artistId, criterionId).then(() => {
-                        input.value = '';
-                        input.classList.remove('saved');
-                        container.innerHTML = '';
-                        showToast("Note et conseil supprimés.", "success");
-                    });
+                    return deleteCommentAPI(artistId, criterionId);
+                }).then(() => {
+                    input.value = '';
+                    input.classList.remove('saved', 'error');
+                    container.innerHTML = '';
+                    showToast("Note et conseil supprimés.", "success");
+                }).catch(function() {
+                    showToast("Erreur de connexion.", "error");
                 });
             }
         });
     });
 
-    // AFICHE BWAT KONSEY LA SI NÒT < 8
+    // ✅ AFFICHER LA BOÎTE DE CONSEIL SI NOTE < 8 (OU SI DÉJÀ ENREGISTRÉ)
     document.querySelectorAll('.score-input').forEach(function(input) {
         var artistId = parseInt(input.getAttribute('data-artist'), 10);
         var criterionId = parseInt(input.getAttribute('data-criterion'), 10);
@@ -248,10 +269,9 @@
 
         input.addEventListener('input', function() {
             var score = parseFloat(this.value);
+            this.classList.remove('error');
             if (score < 8 && !container.querySelector('textarea')) {
                 createAdviceBox(container, artistId, criterionId, '');
-            } else if (score >= 8 && container.querySelector('textarea')) {
-                // Si nòt la tounen >= 8, ou ka kite kòmantè a la pou sekirite, men li pa obligatwa
             }
         });
     });
@@ -259,19 +279,51 @@
     function createAdviceBox(container, artistId, criterionId, value) {
         container.innerHTML = `
             <div class="inline-advice-box flex flex-col gap-1">
-                <textarea class="w-full bg-red-500/10 border border-red-500/50 rounded text-white text-[10px] p-1.5 focus:border-red-400 outline-none" rows="3" placeholder="Conseil...">${value}</textarea>
+                <textarea maxlength="500" class="w-full bg-red-500/10 border border-red-500/50 rounded text-white text-[10px] p-1.5 focus:border-red-400 outline-none" rows="3" placeholder="Conseil obligatoire (max 500 car.)...">${value}</textarea>
                 <div class="flex gap-1 justify-end">
-                    <button type="button" class="btn-action btn-delete-comment" style="background:rgba(239,68,68,0.2); color:#f87171; padding:2px 6px;" data-artist="${artistId}" data-criterion="${criterionId}" title="Supprimer le conseil"><i class="fas fa-trash"></i></button>
+                    <button type="button" class="btn-action btn-save-comment" style="background:rgba(34,197,94,0.2); color:#4ade80;" data-artist="${artistId}" data-criterion="${criterionId}" title="Enregistrer le conseil"><i class="fas fa-check"></i></button>
+                    <button type="button" class="btn-action btn-delete-comment" style="background:rgba(239,68,68,0.2); color:#f87171;" data-artist="${artistId}" data-criterion="${criterionId}" title="Supprimer le conseil"><i class="fas fa-trash"></i></button>
                 </div>
             </div>
         `;
 
+        var saveBtn = container.querySelector('.btn-save-comment');
         var deleteBtn = container.querySelector('.btn-delete-comment');
+        var textarea = container.querySelector('textarea');
+
+        // ✅ Bouton "Valider le conseil" indépendant
+        saveBtn.addEventListener('click', function() {
+            var text = textarea.value.trim();
+            if (text.length < 5) {
+                showToast("Le conseil doit contenir au moins 5 caractères.", "error");
+                textarea.focus();
+                return;
+            }
+            saveCommentAPI(artistId, criterionId, text).then(function(res) {
+                if (res.success) {
+                    textarea.style.borderColor = '#22c55e';
+                    showToast("Conseil enregistré.", "success");
+                    setTimeout(() => textarea.style.borderColor = '', 1500);
+                } else {
+                    showToast(res.error || "Erreur", "error");
+                }
+            }).catch(function() {
+                showToast("Erreur de connexion.", "error");
+            });
+        });
+
+        // ✅ Bouton "Supprimer le conseil"
         deleteBtn.addEventListener('click', function() {
             if (confirm("Supprimer ce conseil ?")) {
-                deleteCommentAPI(artistId, criterionId).then(() => {
-                    container.innerHTML = '';
-                    showToast("Conseil supprimé.", "success");
+                deleteCommentAPI(artistId, criterionId).then(function(res) {
+                    if (res.success) {
+                        container.innerHTML = '';
+                        showToast("Conseil supprimé.", "success");
+                    } else {
+                        showToast(res.error || "Erreur", "error");
+                    }
+                }).catch(function() {
+                    showToast("Erreur de connexion.", "error");
                 });
             }
         });
