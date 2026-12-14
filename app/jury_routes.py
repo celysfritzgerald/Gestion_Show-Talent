@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, abort, session, current_app
 from datetime import datetime
 import math
+from sqlalchemy.exc import IntegrityError
 from app import db
 from app.services_ranking import (
     compute_ranking, get_sessions_for_ranking,
@@ -27,6 +28,7 @@ def dashboard():
         current_app.logger.error(f"Erreur dashboard jury: {str(e)}")
         flash('Erreur lors du chargement du dashboard.', 'danger')
         return redirect(url_for('auth.login'))
+
 
 @jury_bp.route('/evaluate/<int:session_id>')
 @jury_required
@@ -150,18 +152,27 @@ def save_comment():
         if len(comment_text) > 500:
             return jsonify({'error': 'Le commentaire est trop long (max 500)'}), 400
 
-        comment = Comment.query.filter_by(jury_id=user_id, artist_id=artist_id, session_id=session_id, criterion_id=criterion_id).first()
+        comment = Comment.query.filter_by(
+            jury_id=user_id, artist_id=artist_id, session_id=session_id, criterion_id=criterion_id
+        ).first()
 
         if comment:
             comment.comment = comment_text
             comment.updated_at = datetime.utcnow()
         else:
-            comment = Comment(jury_id=user_id, artist_id=artist_id, session_id=session_id, criterion_id=criterion_id, comment=comment_text)
+            comment = Comment(
+                jury_id=user_id, artist_id=artist_id, session_id=session_id,
+                criterion_id=criterion_id, comment=comment_text
+            )
             db.session.add(comment)
 
         db.session.commit()
         return jsonify({'success': True})
 
+    except IntegrityError as e:
+        db.session.rollback()
+        current_app.logger.error(f"IntegrityError comment: {str(e)}")
+        return jsonify({'error': 'Erreur de contrainte de base de données (ancien règlement actif).'}), 500
     except Exception as e:
         db.session.rollback()
         current_app.logger.error(f"Erreur sauvegarde commentaire: {str(e)}")
@@ -198,6 +209,36 @@ def delete_score():
 
     except Exception as e:
         db.session.rollback()
+        return jsonify({'error': 'Erreur serveur'}), 500
+
+
+@jury_bp.route('/api/delete-comment', methods=['POST'])
+@jury_required
+@rate_limit(limit_per_minute=60)
+def delete_comment():
+    user_id = session['user_id']
+    try:
+        data = request.get_json(silent=True) or {}
+        artist_id = data.get('artist_id')
+        session_id = data.get('session_id')
+        criterion_id = data.get('criterion_id')
+
+        if not all([artist_id, session_id, criterion_id]):
+            return jsonify({'error': 'Données manquantes'}), 400
+
+        comment = Comment.query.filter_by(
+            jury_id=user_id, artist_id=artist_id, session_id=session_id, criterion_id=criterion_id
+        ).first()
+
+        if comment:
+            db.session.delete(comment)
+            db.session.commit()
+
+        return jsonify({'success': True, 'message': 'Conseil supprimé'})
+
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"Erreur suppression commentaire: {str(e)}")
         return jsonify({'error': 'Erreur serveur'}), 500
 
 
@@ -249,36 +290,3 @@ def ranking():
     except Exception as e:
         flash('Erreur lors du chargement du classement.', 'danger')
         return redirect(url_for('jury.dashboard'))
-
-# ... (Anlè a rete menm jan an)
-
-@jury_bp.route('/api/delete-comment', methods=['POST'])
-@jury_required
-@rate_limit(limit_per_minute=60)
-def delete_comment():
-    user_id = session['user_id']
-    try:
-        data = request.get_json(silent=True) or {}
-        artist_id = data.get('artist_id')
-        session_id = data.get('session_id')
-        criterion_id = data.get('criterion_id')
-
-        if not all([artist_id, session_id, criterion_id]):
-            return jsonify({'error': 'Données manquantes'}), 400
-
-        comment = Comment.query.filter_by(
-            jury_id=user_id, artist_id=artist_id, session_id=session_id, criterion_id=criterion_id
-        ).first()
-
-        if comment:
-            db.session.delete(comment)
-            db.session.commit()
-
-        return jsonify({'success': True, 'message': 'Conseil supprimé'})
-
-    except Exception as e:
-        db.session.rollback()
-        current_app.logger.error(f"Erreur suppression commentaire: {str(e)}")
-        return jsonify({'error': 'Erreur serveur'}), 500
-
-# ... (Rete nan fichye a: delete_score, scores, ranking...)
